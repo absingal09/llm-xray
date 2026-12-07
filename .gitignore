@@ -1,0 +1,26 @@
+# deps / builds
+node_modules/
+dist/
+build/
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+# model caches
+.cache/
+hf_cache/
+models/
+*.safetensors
+*.bin
+*.pt
+# secrets
+.env
+.env.*
+!.env.example
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
