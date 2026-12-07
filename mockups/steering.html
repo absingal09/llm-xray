@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>LLM X-ray — Steering lab</title><link rel="stylesheet" href="styles.css">
+<style>
+  .controls { display:grid; grid-template-columns: 1fr 1fr 150px 1.4fr; gap:14px; align-items:end; }
+  .field label { display:block; font-size:12px; color:var(--ink-2); margin-bottom:6px; }
+  .field .input { min-width:0; width:100%; }
+  .slider { position:relative; height:36px; display:flex; align-items:center; }
+  .slider .rail { position:absolute; left:0; right:0; height:4px; border-radius:2px; background:var(--surface-3); }
+  .slider .fill { position:absolute; left:50%; width:20%; height:4px; border-radius:2px; background:var(--accent); }
+  .slider .knob { position:absolute; left:70%; width:18px; height:18px; margin-left:-9px; border-radius:50%; background:#efefef; box-shadow:0 0 0 4px rgba(51,140,237,.35); }
+  .slider .zero { position:absolute; left:50%; width:1px; height:14px; background:var(--axis); }
+  .outputs { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+  .gen { font: 15px/1.7 var(--sans); color: var(--ink-2); min-height: 150px; }
+  .gen .prompt { color: var(--ink-1); font-weight:600; }
+  .gen .new { color: var(--ink-1); }
+  .score { display:flex; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); font-size:12px; color:var(--ink-2); align-items:center; }
+  .meter { flex:0 0 120px; height:6px; border-radius:3px; background: linear-gradient(90deg, #eb6263, #383838 50%, #338ced); position:relative; }
+  .meter i { position:absolute; top:-4px; width:2px; height:14px; background:#efefef; border-radius:1px; }
+</style></head>
+<body data-page="steering"><div class="app"><main class="main" style="max-width:1320px">
+  <div class="page-head">
+    <div><div class="eyebrow">TOOL 04</div><h1>Steering lab</h1>
+      <p class="sub">Activation addition: take the residual-stream difference between two prompts at one layer, scale it by α, and add it at every position while the model generates.</p></div>
+    <span class="chip">same seed · sampling T = 0.8</span>
+  </div>
+
+  <div class="card">
+    <div class="controls">
+      <div class="field"><label>Steer towards (+)</label><input class="input" value="Love"></div>
+      <div class="field"><label>Steer away from (−)</label><input class="input" value="Hate"></div>
+      <div class="field"><label>Layer</label><select class="select" style="width:100%"><option>L6 · resid_pre</option></select></div>
+      <div class="field"><label>Strength α <b class="mono" style="color:var(--ink-1); float:right">+6.0</b></label>
+        <div class="slider"><div class="rail"></div><div class="zero"></div><div class="fill"></div><div class="knob"></div></div>
+        <div style="display:flex; justify-content:space-between; font:10px var(--mono)" class="faint"><span>−15</span><span>0</span><span>+15</span></div></div>
+    </div>
+    <div class="toolbar" style="margin:16px 0 0">
+      <input class="input" value="I think my neighbour is">
+      <button class="btn">Generate both</button>
+      <button class="btn ghost">Sweep α −15…+15</button>
+    </div>
+  </div>
+
+  <div class="outputs">
+    <div class="card">
+      <div class="card-head"><h2>Normal</h2><span class="chip">α = 0</span></div>
+      <div class="gen"><span class="prompt">I think my neighbour is</span><span class="new"> a bit of a nuisance. He parks his car on the pavement every night and never answers when we knock. Last week the police came round again about the noise.</span></div>
+      <div class="score">Sentiment <div class="meter"><i style="left:22%"></i></div><b class="mono" style="color:var(--ink-1)">−0.56</b><span style="margin-left:auto" class="faint">repetition 3%</span></div>
+    </div>
+    <div class="card" style="border-color: rgba(51,140,237,.4)">
+      <div class="card-head"><h2>Steered</h2><span class="chip accent">Love − Hate · L6 · α = +6</span></div>
+      <div class="gen"><span class="prompt">I think my neighbour is</span><span class="new"> one of the kindest people I have ever met. She brings us flowers from her garden and always remembers the children's birthdays. We love having her next door.</span></div>
+      <div class="score">Sentiment <div class="meter"><i style="left:91%"></i></div><b class="mono" style="color:var(--ink-1)">+0.82</b><span style="margin-left:auto" class="faint">repetition 4%</span></div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card">
+      <div class="card-head"><h2>Sentiment vs strength</h2><span class="meta">mean of 20 samples · ±1 sd</span></div>
+      <svg id="c1" viewBox="0 0 520 230" width="100%"></svg>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Text quality vs strength</h2><span class="meta">repeated 3-grams, %</span></div>
+      <svg id="c2" viewBox="0 0 520 230" width="100%"></svg>
+    </div>
+  </div>
+</main></div>
+<script src="shell.js"></script>
+<script>
+  const A = []; for (let a=-15;a<=15;a+=1.5) A.push(a);
+  const sent = A.map(a => Math.tanh(a/5) * (Math.abs(a)>11 ? 1-(Math.abs(a)-11)*0.12 : 1) - 0.12);
+  const rep = A.map(a => 3 + Math.max(0, Math.abs(a)-8)**2 * 1.6);
+  function chart(id, ys, yMin, yMax, ticks, fmt, color, band){
+    const W=520,H=230,m={l:42,r:12,t:12,b:30}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+    const x=a=>m.l+(a+15)/30*iw, y=v=>m.t+ih-(v-yMin)/(yMax-yMin)*ih;
+    let s=`<rect x="${x(-15)}" y="${m.t}" width="${x(-12)-x(-15)}" height="${ih}" fill="rgba(220,60,61,.10)"/><rect x="${x(12)}" y="${m.t}" width="${x(15)-x(12)}" height="${ih}" fill="rgba(220,60,61,.10)"/>`;
+    s+=`<text x="${x(13.5)}" y="${m.t+14}" text-anchor="middle" style="fill:#eb6263">breakdown</text>`;
+    ticks.forEach(v=>{ s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#303030"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`; });
+    [-15,-10,-5,0,5,10,15].forEach(a=> s+=`<text x="${x(a)}" y="${H-10}" text-anchor="middle">${a>0?'+':''}${a}</text>`);
+    if (band){ const up=ys.map((v,i)=>[x(A[i]),y(Math.min(yMax,v+0.15))]), lo=ys.map((v,i)=>[x(A[i]),y(Math.max(yMin,v-0.15))]).reverse();
+      s+=`<path d="M${up.map(p=>p.join(',')).join(' L')} L${lo.map(p=>p.join(',')).join(' L')}Z" fill="rgba(51,140,237,.15)"/>`; }
+    s+=`<path d="M${ys.map((v,i)=>x(A[i])+','+y(v)).join(' L')}" fill="none" stroke="${color}" stroke-width="2"/>`;
+    s+=`<line x1="${x(6)}" x2="${x(6)}" y1="${m.t}" y2="${m.t+ih}" stroke="#efefef" stroke-dasharray="3 3" opacity=".5"/><text x="${x(6)+5}" y="${m.t+ih-6}">α = +6</text>`;
+    return s;
+  }
+  document.getElementById('c1').innerHTML = chart('c1', sent, -1, 1, [-1,-0.5,0,0.5,1], v=>v.toFixed(1), '#338ced', true);
+  document.getElementById('c2').innerHTML = chart('c2', rep, 0, 100, [0,25,50,75,100], v=>v+'%', '#e76624', false);
+</script>
+</body></html>

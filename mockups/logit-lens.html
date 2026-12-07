@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>LLM X-ray — Logit lens</title><link rel="stylesheet" href="styles.css">
+<style>
+  .lens { display:grid; grid-template-columns: 64px repeat(10, 1fr); gap:3px; }
+  .lens .h { font: 11px var(--mono); color: var(--ink-2); text-align:center; padding:6px 0; white-space:nowrap; overflow:hidden; }
+  .lens .h.last { color: var(--ink-1); }
+  .lens .rl { font: 11px var(--mono); color: var(--ink-3); display:flex; align-items:center; }
+  .cell { border-radius:5px; padding:5px 6px; font: 11.5px var(--mono); min-height:38px; display:flex; flex-direction:column; justify-content:center; overflow:hidden; white-space:nowrap; }
+  .cell small { font-size: 10px; opacity:.75; }
+  .cell.hl { box-shadow: 0 0 0 1.5px #efefef; }
+  .bars div.row { display:grid; grid-template-columns: 80px 1fr 46px; align-items:center; gap:10px; font-size:12px; margin-bottom:8px; }
+  .bars .track { height:10px; background:var(--surface-3); border-radius:5px; overflow:hidden; }
+  .bars .fill { height:100%; background:var(--s1); border-radius:5px; }
+</style></head>
+<body data-page="logit-lens"><div class="app"><main class="main" style="max-width:1320px">
+  <div class="page-head">
+    <div><div class="eyebrow">TOOL 03</div><h1>Logit lens</h1>
+      <p class="sub">Decode the residual stream after every layer through the final unembedding. Each cell is the model's best guess for the next token at that depth.</p></div>
+    <div class="seg"><span class="on">Top-1</span><span>Top-5</span><span>Track token</span></div>
+  </div>
+  <div class="toolbar">
+    <input class="input" value="The Eiffel Tower is in the city of">
+    <button class="btn">Run</button>
+    <span class="chip">tracking <b style="color:var(--ink-1); margin-left:4px" class="mono">" Paris"</b></span>
+  </div>
+
+  <div class="grid-2" style="grid-template-columns: 1.7fr 1fr">
+    <div class="card">
+      <div class="card-head"><h2>Top prediction by layer</h2>
+        <div style="display:flex; align-items:center; gap:8px; font-size:11px" class="faint">0%<div style="width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,#191919,#0e3d7e,#338ced,#cce3fd)"></div>100%</div></div>
+      <div class="lens" id="lens"></div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <div class="card-head"><h2>P(" Paris") at last position</h2><span class="meta">by layer</span></div>
+        <svg id="line" viewBox="0 0 400 210" width="100%"></svg>
+      </div>
+      <div class="card bars">
+        <div class="card-head"><h2>Final layer · top 5</h2><span class="meta">after ln_final</span></div>
+        <div class="row"><span class="mono">" Paris"</span><div class="track"><div class="fill" style="width:62%"></div></div><span class="mono">62.4%</span></div>
+        <div class="row"><span class="mono">" London"</span><div class="track"><div class="fill" style="width:6%"></div></div><span class="mono">5.8%</span></div>
+        <div class="row"><span class="mono">" Lyon"</span><div class="track"><div class="fill" style="width:3%"></div></div><span class="mono">3.1%</span></div>
+        <div class="row"><span class="mono">" France"</span><div class="track"><div class="fill" style="width:2.4%"></div></div><span class="mono">2.4%</span></div>
+        <div class="row"><span class="mono">" Rome"</span><div class="track"><div class="fill" style="width:1.6%"></div></div><span class="mono">1.6%</span></div>
+      </div>
+    </div>
+  </div>
+</main></div>
+<script src="shell.js"></script>
+<script>
+  const pos = ['The',' E','iff','el',' Tower',' is',' in',' the',' city',' of'];
+  // rows: embed, L0..L11 (fake but plausible)
+  const lastCol = [[' the',.03],[' the',.04],[' a',.05],[' the',.06],[' the',.07],[' the',.08],[' France',.09],[' Paris',.11],[' Paris',.19],[' Paris',.31],[' Paris',.44],[' Paris',.55],[' Paris',.62]];
+  const r = XR.rng(5);
+  const generic = [[' first',' same',' the',','],[' E',' Euro',' Es',' Ex'],['iff','ic','vel','ff'],['el','els',' Tower','ie'],[' Tower',' tower',' Towers',','],[' a',' the',' not',' located'],[' the',' a',' Paris',' France'],[' city',' same',' heart',' center'],[' of',' that',' where',',']];
+  const lens = document.getElementById('lens');
+  lens.insertAdjacentHTML('beforeend','<div></div>'+pos.map((p,i)=>`<div class="h ${i===9?'last':''}">${p.replace(/ /g,'·')}</div>`).join(''));
+  for (let L=0; L<13; L++){
+    lens.insertAdjacentHTML('beforeend',`<div class="rl">${L===0?'embed':'L'+(L-1)}</div>`);
+    for (let c=0;c<10;c++){
+      let tok, p;
+      if (c===9){ [tok,p]=lastCol[L]; }
+      else { const opts=generic[c]; const depth=L/12; tok = depth>0.5 ? opts[0] : opts[Math.floor(r()*opts.length)]; p = Math.min(.9, 0.03 + depth*0.5*r() + depth*0.25); }
+      const bg = XR.seq(Math.sqrt(p)); const dark = p > 0.45;
+      lens.insertAdjacentHTML('beforeend',`<div class="cell ${c===9&&L===12?'hl':''}" style="background:${bg}; color:${dark?'#0b0b0b':'#efefef'}">${tok.replace(/ /g,'·')}<small>${(p*100).toFixed(0)}%</small></div>`);
+    }
+  }
+  // line chart
+  const W=400,H=210,m={l:36,r:12,t:12,b:28}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const ys = lastCol.map(d=> d[0]===' Paris' ? d[1] : [.001,.002,.004,.006,.01,.02,.05][lastCol.indexOf(d)]);
+  let s=''; [0,.25,.5,.75].forEach(v=>{const y=m.t+ih-v*ih/0.75; s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="#303030"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${v*100}%</text>`;});
+  const pts = ys.map((v,i)=>[m.l+i*iw/12, m.t+ih-v*ih/0.75]);
+  s+=`<path d="M${pts.map(p=>p.join(',')).join(' L')} L${pts[12][0]},${m.t+ih} L${m.l},${m.t+ih}Z" fill="rgba(51,140,237,.12)"/>`;
+  s+=`<path d="M${pts.map(p=>p.join(',')).join(' L')}" fill="none" stroke="#338ced" stroke-width="2"/>`;
+  pts.forEach((p,i)=>{ if(i%2===0) s+=`<text x="${p[0]}" y="${H-8}" text-anchor="middle">${i===0?'emb':'L'+(i-1)}</text>`; });
+  s+=`<circle cx="${pts[12][0]}" cy="${pts[12][1]}" r="4.5" fill="#338ced" stroke="#141414" stroke-width="2"/><text x="${pts[12][0]-8}" y="${pts[12][1]-10}" text-anchor="end" style="fill:#efefef">62%</text>`;
+  s+=`<line x1="${pts[7][0]}" x2="${pts[7][0]}" y1="${m.t}" y2="${m.t+ih}" stroke="#474747" stroke-dasharray="3 3"/><text x="${pts[7][0]+6}" y="${m.t+12}">first appears · L6</text>`;
+  document.getElementById('line').innerHTML=s;
+</script>
+</body></html>

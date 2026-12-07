@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>LLM X-ray — Attention heads</title><link rel="stylesheet" href="styles.css">
+<style>
+  .layout { display:grid; grid-template-columns: 640px 1fr; gap:16px; align-items:start; }
+  .hgrid { display:grid; grid-template-columns: 26px repeat(12, 1fr); gap:5px; align-items:center; }
+  .hgrid .lab { font: 10px var(--mono); color: var(--ink-3); text-align:center; }
+  .hgrid canvas { width:100%; aspect-ratio:1; border-radius:4px; display:block; cursor:pointer; box-shadow: 0 0 0 1px var(--border); image-rendering: pixelated; }
+  .hgrid canvas.ind { box-shadow: 0 0 0 1.5px #e76624; }
+  .hgrid canvas.sel { box-shadow: 0 0 0 2px #efefef; }
+  .big-wrap { display:grid; grid-template-columns: 74px 1fr; gap:6px; }
+  .ylabs, .xlabs { font: 10px var(--mono); color: var(--ink-2); }
+  .ylabs div { height: calc(100% / 16); display:flex; align-items:center; justify-content:flex-end; white-space:nowrap; }
+  .xlabs { display:grid; grid-template-columns: repeat(16,1fr); margin-left:80px; height:58px; }
+  .xlabs div { writing-mode: vertical-rl; transform: rotate(180deg); text-align:left; white-space:nowrap; overflow:hidden; }
+  .scale { height:8px; border-radius:4px; background: linear-gradient(90deg, rgb(25,25,25), rgb(14,61,126), rgb(51,140,237), rgb(204,227,253)); }
+  .score-grid { display:grid; grid-template-columns: 22px repeat(12,1fr); gap:2px; }
+  .score-grid div { aspect-ratio:1.7; border-radius:2px; font: 9px var(--mono); color: var(--ink-3); display:flex; align-items:center; justify-content:center; }
+</style></head>
+<body data-page="attention"><div class="app"><main class="main" style="max-width:1320px">
+  <div class="page-head">
+    <div><div class="eyebrow">TOOL 02</div><h1>Attention head explorer</h1>
+      <p class="sub">Every one of GPT-2 small's 144 heads on your prompt. Rows are layers, columns are heads. Click a head to enlarge it.</p></div>
+    <div class="seg"><span class="on">Your prompt</span><span>Induction test</span></div>
+  </div>
+  <div class="toolbar">
+    <input class="input" value="When Mary and John went to the store, John gave a drink to">
+    <button class="btn">Run</button>
+    <button class="btn ghost">Detect induction heads</button>
+    <span class="legend"><span><span class="swatch" style="box-shadow:0 0 0 1.5px #e76624"></span>induction head (score &gt; 0.4)</span></span>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <div class="card-head"><h2>12 layers × 12 heads</h2><span class="meta">16 tokens · causal mask</span></div>
+      <div class="hgrid" id="hgrid"></div>
+      <div style="display:flex; align-items:center; gap:10px; margin-top:14px; font-size:11px" class="faint">0<div class="scale" style="flex:0 0 160px"></div>1 · attention weight</div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card-head"><div><h2>Layer 5 · Head 5</h2><span class="meta">Induction head · score 0.87</span></div><span class="chip accent">query ↓ · key →</span></div>
+        <div class="xlabs" id="xl"></div>
+        <div class="big-wrap"><div class="ylabs" id="yl"></div><div style="position:relative"><canvas id="bigc" width="16" height="16" style="width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:6px"></canvas>
+          <div class="tooltip" style="left:62%; top:70%"><b>" John" → " gave"</b><br>weight 0.71</div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Induction scores</h2><span class="meta">50 random tokens × 2 · 32 batches</span></div>
+        <div class="score-grid" id="sg"></div>
+        <p class="muted" style="font-size:12px; margin:12px 0 0">Top heads: <span class="mono" style="color:var(--ink-1)">L5H5 0.87 · L6H9 0.81 · L5H1 0.74 · L7H10 0.62 · L7H2 0.55 · L6H1 0.43</span></p>
+      </div>
+    </div>
+  </div>
+</main></div>
+<script src="shell.js"></script>
+<script>
+  const N = 16, r = XR.rng(11);
+  const toks = ['<|endoftext|>','When',' Mary',' and',' John',' went',' to',' the',' store',',',' John',' gave',' a',' drink',' to',' Mary'];
+  const IND = {'5-5':.87,'6-9':.81,'5-1':.74,'7-10':.62,'7-2':.55,'6-1':.43};
+  const PREV = new Set(['4-11','2-2','3-3','1-0','4-7']);
+  function pattern(l,h){
+    const k=`${l}-${h}`, M=[];
+    const type = IND[k] ? 'ind' : PREV.has(k) ? 'prev' : (l===0 ? 'self' : (r()<0.55 ? 'sink' : 'spread'));
+    for(let i=0;i<N;i++){ const row=new Array(N).fill(0);
+      for(let j=0;j<=i;j++){
+        let w = 0.02 + r()*0.04;
+        if(type==='sink' && j===0) w += 2.5;
+        if(type==='prev' && j===i-1) w += 3;
+        if(type==='self' && j===i) w += 2;
+        if(type==='spread') w += r()*0.5;
+        if(type==='ind'){ if(i===10&&j===5) w+=3; else if(i===15&&j===3) w+=3; else if(i===14&&j===7) w+=2; else if(j===0) w+=1.2; }
+        row[j]=w; }
+      const s=row.reduce((a,b)=>a+b,0); M.push(row.map(v=>v/s)); }
+    return M;
+  }
+  function draw(c,M){ const ctx=c.getContext('2d'); const img=ctx.createImageData(N,N);
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){ const o=(i*N+j)*4; const col = j>i ? [14,14,14] : XR.seq(Math.sqrt(M[i][j])).match(/\d+/g).map(Number);
+      img.data.set([...col,255],o);} ctx.putImageData(img,0,0); }
+  const g=document.getElementById('hgrid');
+  g.insertAdjacentHTML('beforeend','<div></div>'+Array.from({length:12},(_,h)=>`<div class="lab">H${h}</div>`).join(''));
+  for(let l=0;l<12;l++){ g.insertAdjacentHTML('beforeend',`<div class="lab">L${l}</div>`);
+    for(let h=0;h<12;h++){ const c=document.createElement('canvas'); c.width=c.height=N; const k=`${l}-${h}`;
+      if(IND[k]) c.classList.add('ind'); if(k==='5-5') c.classList.add('sel'); draw(c,pattern(l,h)); g.appendChild(c);} }
+  draw(document.getElementById('bigc'), pattern(5,5));
+  document.getElementById('yl').innerHTML = toks.map(t=>`<div>${t.replace(/ /g,'·')}</div>`).join('');
+  document.getElementById('xl').innerHTML = toks.map(t=>`<div>${t.replace(/ /g,'·')}</div>`).join('');
+  const sg=document.getElementById('sg');
+  sg.insertAdjacentHTML('beforeend','<div></div>'+Array.from({length:12},(_,h)=>`<div>${h}</div>`).join(''));
+  for(let l=0;l<12;l++){ sg.insertAdjacentHTML('beforeend',`<div>L${l}</div>`);
+    for(let h=0;h<12;h++){ const v = IND[`${l}-${h}`] ?? (l>=4&&l<=9 ? r()*0.18 : r()*0.05);
+      sg.insertAdjacentHTML('beforeend',`<div title="L${l}H${h}: ${v.toFixed(2)}" style="background:${XR.seq(v)};${IND[`${l}-${h}`]?'box-shadow:0 0 0 1.5px #e76624':''}"></div>`);} }
+</script>
+</body></html>

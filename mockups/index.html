@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>LLM X-ray — Overview</title><link rel="stylesheet" href="styles.css">
+<style>
+  .hero { padding: 34px 36px; background: radial-gradient(1200px 300px at 0% 0%, rgba(51,140,237,.16), transparent 60%), var(--surface-1); }
+  .hero h1 { font-size: 34px; max-width: 760px; line-height: 1.15; }
+  .hero .sub { font-size: 15px; margin-top: 10px; }
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .tool { display: flex; flex-direction: column; gap: 10px; transition: border-color .15s; min-height: 236px; }
+  .tool:hover { border-color: var(--border-strong); }
+  .tool .preview { height: 110px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; position: relative; }
+  .tool .go { margin-top: auto; font-size: 12px; color: var(--accent); }
+  .find-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-top: 16px; }
+  .find .big { font-size: 26px; font-weight: 650; letter-spacing: -.02em; margin: 6px 0 2px; }
+</style></head>
+<body data-page="index"><div class="app"><main class="main">
+  <section class="card hero">
+    <div class="eyebrow">GPT-2 SMALL · 124M · TRANSFORMERLENS</div>
+    <h1>See what's happening inside a real language model.</h1>
+    <p class="sub">Four live instruments that read the activations of GPT-2 small as it runs: what tokens cost, where attention goes, how a prediction forms layer by layer, and how to push the model with a single vector.</p>
+    <div class="toolbar" style="margin:22px 0 0">
+      <a class="btn" href="attention.html">Open attention explorer</a>
+      <a class="btn ghost" href="findings.html">Read the findings →</a>
+      <span class="chip" style="margin-left:auto"><span class="dot"></span>Model loaded on CUDA · 0.9 s warm-up</span>
+    </div>
+  </section>
+
+  <div class="tools">
+    <a class="card tool" href="tokenizer.html">
+      <div class="preview" id="pv-tok"></div>
+      <h2>Tokenizer cost lab</h2>
+      <p class="muted" style="margin:0">The same sentence in English, Hindi, Tamil and Bengali through three tokenizers — see who pays more tokens per word.</p>
+      <span class="go">Open tool →</span>
+    </a>
+    <a class="card tool" href="attention.html">
+      <div class="preview" id="pv-att"></div>
+      <h2>Attention head explorer</h2>
+      <p class="muted" style="margin:0">All 144 heads as a grid of heatmaps, with automatic induction-head detection on repeated random tokens.</p>
+      <span class="go">Open tool →</span>
+    </a>
+    <a class="card tool" href="logit-lens.html">
+      <div class="preview" id="pv-ll"></div>
+      <h2>Logit lens</h2>
+      <p class="muted" style="margin:0">Decode the residual stream at every layer and watch the answer appear, with probabilities.</p>
+      <span class="go">Open tool →</span>
+    </a>
+    <a class="card tool" href="steering.html">
+      <div class="preview" id="pv-st"></div>
+      <h2>Steering lab</h2>
+      <p class="muted" style="margin:0">Build a vector from a contrast pair like "Love" − "Hate", add it mid-forward-pass, and compare outputs side by side.</p>
+      <span class="go">Open tool →</span>
+    </a>
+  </div>
+
+  <div class="card-head" style="margin:30px 0 0"><h2>Latest findings</h2><a class="muted" href="findings.html" style="font-size:12px">All experiments →</a></div>
+  <div class="find-row">
+    <div class="card find"><div class="eyebrow">E1 · TOKENS</div><div class="big">6.0×</div><div class="muted">Tamil costs 6× more GPT-2 tokens than English for the same sentence; Sarvam-1 cuts that to 1.3×.</div></div>
+    <div class="card find"><div class="eyebrow">E2 · INDUCTION</div><div class="big">6 heads</div><div class="muted">Strong induction heads (score &gt; 0.4) sit in layers 5–7, led by L5H5 and L6H9.</div></div>
+    <div class="card find"><div class="eyebrow">E3 · STEERING</div><div class="big">α ≈ 12</div><div class="muted">Sentiment rises smoothly to α≈8, then text breaks down (repetition &gt; 40%) past α≈12.</div></div>
+  </div>
+</main></div>
+<script src="shell.js"></script>
+<script>
+  // mini previews
+  (function(){
+    const r = XR.rng(3);
+    // attention mini-grid
+    let h = '<div style="display:grid;grid-template-columns:repeat(12,1fr);gap:2px;padding:8px;height:100%">';
+    for (let i=0;i<48;i++){ const v=r(); h+=`<div style="background:${XR.seq(v*v)};border-radius:2px"></div>`;}
+    document.getElementById('pv-att').innerHTML = h+'</div>';
+    // tokenizer bars
+    const vals=[[1.3,1.2,1.2],[5.9,2.1,1.4],[7.8,3.0,1.6],[6.6,2.6,1.5]], cols=['var(--s1)','var(--s2)','var(--s3)'];
+    let s='<svg viewBox="0 0 300 110" width="100%" height="100%">';
+    vals.forEach((g,gi)=>g.forEach((v,i)=>{const hh=v*11; s+=`<rect x="${30+gi*68+i*14}" y="${100-hh}" width="12" height="${hh}" rx="3" fill="${cols[i]}"/>`;}));
+    document.getElementById('pv-tok').innerHTML=s+'</svg>';
+    // logit lens mini
+    let l='<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:8px;height:100%">';
+    for(let y=0;y<4;y++)for(let x=0;x<8;x++){const v=Math.min(1,(y*0.25)*(x/7)+r()*0.15);l+=`<div style="background:${XR.seq(v)};border-radius:2px"></div>`;}
+    document.getElementById('pv-ll').innerHTML=l+'</div>';
+    // steering line
+    let p='M10,90'; for(let x=0;x<=14;x++){const y=90-Math.min(70,x*7)+(x>10?(x-10)*12:0); p+=` L${10+x*20},${y}`;}
+    document.getElementById('pv-st').innerHTML=`<svg viewBox="0 0 300 110" width="100%" height="100%"><rect x="230" y="0" width="80" height="110" fill="rgba(220,60,61,.10)"/><path d="${p}" fill="none" stroke="var(--s1)" stroke-width="2"/></svg>`;
+  })();
+</script>
+</body></html>

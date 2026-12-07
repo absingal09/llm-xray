@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>LLM X-ray — Tokenizer cost lab</title><link rel="stylesheet" href="styles.css">
+<style>
+  .lang-card .stats { display:flex; gap:18px; font-size:12px; color:var(--ink-2); margin-top:12px; padding-top:10px; border-top:1px solid var(--border); }
+  .lang-card .stats b { color:var(--ink-1); font-size:15px; font-weight:600; margin-right:4px; }
+  .lang-tag { font: 600 11px var(--mono); color: var(--ink-3); }
+  .tok-text { min-height: 98px; }
+</style></head>
+<body data-page="tokenizer"><div class="app"><main class="main">
+  <div class="page-head">
+    <div><div class="eyebrow">TOOL 01</div><h1>Tokenizer cost lab</h1>
+      <p class="sub">One sentence, four languages, three tokenizers. Every coloured chip is one token the model has to pay for.</p></div>
+    <div class="seg"><span class="on">GPT-2</span><span>Qwen2.5</span><span>Sarvam-1</span></div>
+  </div>
+
+  <div class="toolbar">
+    <select class="select"><option>Sentence set: Everyday (5 sentences)</option></select>
+    <input class="input" value="The weather is very pleasant today, so we are going to the market.">
+    <span class="legend"><span><span class="swatch" style="background:rgba(51,140,237,.5)"></span>token</span><span><span class="swatch" style="outline:1px dashed #e76624;outline-offset:-1px"></span>raw byte fallback</span></span>
+  </div>
+
+  <div class="grid-2" id="langs"></div>
+
+  <div class="grid-2" style="grid-template-columns: 1.5fr 1fr; margin-top:16px">
+    <div class="card">
+      <div class="card-head"><h2>Tokens per word</h2>
+        <div class="legend"><span><span class="swatch" style="background:var(--s1)"></span>GPT-2</span><span><span class="swatch" style="background:var(--s2)"></span>Qwen2.5</span><span><span class="swatch" style="background:var(--s3)"></span>Sarvam-1</span></div>
+      </div>
+      <div style="position:relative"><svg id="bars" viewBox="0 0 640 300" width="100%"></svg>
+        <div class="tooltip" style="left:318px; top:62px"><b>Tamil · GPT-2</b><br>7.8 tokens / word<br><span class="faint">6.0× English</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Cost vs English</h2><span class="meta">avg over 5 sentences</span></div>
+      <table class="data">
+        <thead><tr><th>Language</th><th class="num">GPT-2</th><th class="num">Qwen2.5</th><th class="num">Sarvam-1</th></tr></thead>
+        <tbody>
+          <tr><td>English</td><td class="num">1.00×</td><td class="num">1.00×</td><td class="num">1.00×</td></tr>
+          <tr><td>Hindi</td><td class="num">4.5×</td><td class="num">1.8×</td><td class="num">1.2×</td></tr>
+          <tr><td>Tamil</td><td class="num">6.0×</td><td class="num">2.5×</td><td class="num">1.4×</td></tr>
+          <tr><td>Bengali</td><td class="num">5.1×</td><td class="num">2.2×</td><td class="num">1.3×</td></tr>
+        </tbody>
+      </table>
+      <p class="callout" style="margin-top:16px; font-size:13px"><b>Read it as a price tag.</b> At GPT-2's tokenizer, a Tamil user fills the 1,024-token context window 6× faster than an English user saying the same thing.</p>
+    </div>
+  </div>
+</main></div>
+<script src="shell.js"></script>
+<script>
+  const langs = [
+    {name:'English', code:'en', text:'The weather is very pleasant today, so we are going to the market.', mode:'word', tpw:1.3},
+    {name:'Hindi', code:'hi', text:'आज मौसम बहुत सुहावना है, इसलिए हम बाज़ार जा रहे हैं।', mode:'byte', tpw:5.9},
+    {name:'Tamil', code:'ta', text:'இன்று வானிலை மிகவும் இனிமையாக உள்ளது, எனவே நாங்கள் சந்தைக்குச் செல்கிறோம்.', mode:'byte', tpw:7.8},
+    {name:'Bengali', code:'bn', text:'আজ আবহাওয়া খুব মনোরম, তাই আমরা বাজারে যাচ্ছি।', mode:'byte', tpw:6.6},
+  ];
+  const wrap = document.getElementById('langs');
+  langs.forEach(L => {
+    let toks;
+    if (L.mode === 'word') toks = L.text.match(/ ?[A-Za-z]+|[^A-Za-z ]/g).map(t=>({t, byte:false}));
+    else { // GPT-2 on Indic: mostly single code points, many split into raw bytes
+      toks = []; [...L.text].forEach((ch,i)=>{ const isByte = ch.trim() && (i % 3 === 0); toks.push({t: ch === ' ' ? '␣' : ch, byte: isByte}); if (isByte) toks.push({t:'·', byte:true}); });
+    }
+    const words = L.text.split(/\s+/).length;
+    const html = toks.map((k,i)=>`<span class="tok ${i%2?'b':'a'} ${k.byte?'byte':''}">${k.t.replace(/ /g,'&nbsp;')}</span>`).join('<wbr>');
+    wrap.insertAdjacentHTML('beforeend', `<div class="card lang-card">
+      <div class="card-head"><h3>${L.name}</h3><span class="lang-tag">${L.code.toUpperCase()}</span></div>
+      <div class="tok-text">${html}</div>
+      <div class="stats"><span><b>${toks.length}</b>tokens</span><span><b>${words}</b>words</span><span><b>${(toks.length/words).toFixed(1)}</b>tokens / word</span></div></div>`);
+  });
+
+  // grouped bar chart
+  const data = [['English',[1.3,1.2,1.2]],['Hindi',[5.9,2.1,1.4]],['Tamil',[7.8,3.0,1.6]],['Bengali',[6.6,2.6,1.5]]];
+  const cols = ['#338ced','#e76624','#00a888'];
+  const W=640,H=300,m={l:40,r:10,t:14,b:30}, ih=H-m.t-m.b, iw=W-m.l-m.r, max=9;
+  let s='';
+  for (let v=0; v<=8; v+=2){ const y=m.t+ih-(v/max)*ih; s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="#303030"/><text x="${m.l-8}" y="${y+4}" text-anchor="end">${v}</text>`; }
+  const gw=iw/data.length, bw=26, gap=2;
+  data.forEach(([lab,vals],gi)=>{
+    const x0=m.l+gi*gw+(gw-(bw*3+gap*2))/2;
+    vals.forEach((v,i)=>{ const h=(v/max)*ih, x=x0+i*(bw+gap), y=m.t+ih-h;
+      s+=`<path d="M${x},${m.t+ih} V${y+4} Q${x},${y} ${x+4},${y} H${x+bw-4} Q${x+bw},${y} ${x+bw},${y+4} V${m.t+ih}Z" fill="${cols[i]}" ${gi===2&&i===0?'stroke="#efefef" stroke-width="1.5"':''}/>`;
+      if (i===0) s+=`<text x="${x+bw/2}" y="${y-6}" text-anchor="middle" style="fill:#efefef">${v}</text>`;
+    });
+    s+=`<text x="${m.l+gi*gw+gw/2}" y="${H-8}" text-anchor="middle">${lab}</text>`;
+  });
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}" stroke="#474747"/>`;
+  document.getElementById('bars').innerHTML=s;
+</script>
+</body></html>
