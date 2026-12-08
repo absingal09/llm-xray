@@ -4,9 +4,9 @@
  "hypothesis": "Byte-level BPE trained mostly on English text spends several times more tokens on Hindi, Tamil and Bengali than on English; a multilingual tokenizer narrows the gap and an Indic-focused one closes most of it.",
  "method": "12 parallel sentences (en, hi, ta, bn) from data/sentences.json, translations written by Claude (model-written, not a published benchmark, so treat the numbers as indicative) through the GPT-2, Qwen2.5 and Sarvam-1 tokenizers (transformers AutoTokenizer, no special tokens). Metrics: tokens per whitespace-separated word, ratio of total tokens to English total for the same tokenizer, and the share of GPT-2 tokens that are only part of a character (invalid UTF-8 on their own). As a larger check, the same metrics on 1012 sentences of FLORES-200 devtest (English plus Hindi, Tamil, Bengali; ungated mirror google/IndicGenBench_flores_in). FLORES+ and IN22 are gated and were not used.",
  "finding": "On the 12 hand-written sentences, GPT-2 needs **Hindi 6.5×, Tamil 16.0×, Bengali 8.2×** as many tokens as English. Qwen2.5 needs Hindi 3.9×, Tamil 6.4×, Bengali 4.4×; Sarvam-1 needs Hindi 1.1×, Tamil 1.2×, Bengali 1.1×. 96% of GPT-2's Tamil tokens, 95% of its Hindi tokens and 92% of its Bengali tokens are raw byte fragments of a character (English: 0%). On 1012 FLORES-200 devtest sentences GPT-2 gives Hindi 7.4×, Tamil 15.5×, Bengali 9.6×, Qwen2.5 Hindi 4.4×, Tamil 6.1×, Bengali 5.0× and Sarvam-1 Hindi 1.1×, Tamil 1.2×, Bengali 1.3×. The hypothesis holds for GPT-2 (average Indic premium 10.2×) and for Sarvam-1 (1.1×, the gap is nearly closed), but only partly for Qwen2.5: its multilingual vocabulary cuts the premium to 4.9× on average, which is still a large gap, not most of the way to parity.",
- "run_at": "2026-12-08T12:08:23Z",
- "commit": "4de54ee",
- "runtime_s": 16.9,
+ "run_at": "2026-12-08T14:41:12Z",
+ "commit": "eb5d5da",
+ "runtime_s": 8.8,
  "data": {
   "tokenizers": [
    {
