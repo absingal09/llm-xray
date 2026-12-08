@@ -93,6 +93,7 @@ def sweet_spot(points: list[dict]) -> dict:
 # per-alpha checkpoints (full sample lists). Kept OUTSIDE the repo: the GPU is shared and can fail mid-run.
 CACHE = Path(os.environ.get("TEMP", ".")) / "xray_e3_cache_v2.json"
 _cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
+CACHE_HITS = 0  # alphas loaded from a previous (crashed) run instead of generated now; reported in the results
 
 
 def sweep(model, clf_tok, clf, vec, layer, alphas, prompts, tag, keep_examples=False):
@@ -100,7 +101,10 @@ def sweep(model, clf_tok, clf, vec, layer, alphas, prompts, tag, keep_examples=F
     for a in alphas:
         t0 = time.time()
         key = f"{tag}|{a}|{len(prompts)}"
-        if key not in _cache:
+        if key in _cache:
+            global CACHE_HITS
+            CACHE_HITS += 1
+        else:
             for attempt in range(40):  # shared GPU: any transient CUDA OOM (also inside cuBLAS / the classifier) is retried
                 try:
                     _cache[key] = steer.generate_many(model, clf_tok, clf, prompts, SEEDS, MAX_NEW, layer, float(a), vec)
@@ -109,7 +113,12 @@ def sweep(model, clf_tok, clf, vec, layer, alphas, prompts, tag, keep_examples=F
                     if "out of memory" not in str(e).lower() and "CUBLAS" not in str(e):
                         raise
                     print(f"  transient GPU OOM, retry {attempt}", flush=True)
-                    gc.collect(); torch.cuda.empty_cache(); time.sleep(5)
+                    gc.collect()
+                    try:  # empty_cache can itself raise OOM on a full shared GPU; never let recovery crash the run
+                        torch.cuda.empty_cache()
+                    except RuntimeError:
+                        pass
+                    time.sleep(5)
             else:
                 raise RuntimeError("GPU out of memory after 40 retries")
             if len(prompts) > 2:
@@ -208,7 +217,9 @@ def main():
                   f"repetition > {BREAK} or NLL > baseline NLL (α = 0) + {NLL_MARGIN} nats; an α is broken when at least "
                   f"{int(BREAK_FRAC * 100)}% of its samples are. Layers 2 and 10 use {LAYER_PROMPTS} prompts.",
         "finding": finding, "run_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "commit": git_head(), "runtime_s": round(time.time() - t_start, 1), "data": data,
+        "commit": git_head(), "runtime_s": round(time.time() - t_start, 1),
+        # runtime_s covers this process only; if alphas were resumed from the checkpoint cache it understates the work
+        "cache_hits": CACHE_HITS, "data": data,
     }
     if args.quick:
         print(json.dumps(res["data"]["points"], indent=1))

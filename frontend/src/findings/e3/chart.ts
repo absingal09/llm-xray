@@ -95,7 +95,7 @@ export function renderChart(el: HTMLElement, raw: unknown): () => void {
     const fa = (a: number | null | undefined) => (a == null ? "never reached" : `α = ${fmtAlpha(a)}`);
     const exs = sel === d.layer ? (d.examples ?? []).filter((e, i, all) => [-4, -1.5, -1, 0, 1, 2, 8].includes(e.alpha) && all.findIndex((q) => q.alpha === e.alpha) === i) : [];
     exEl.innerHTML = `<p class="faint" style="margin:0 0 8px">Breakdown on the negative side: <b>${fa(ba?.neg)}</b> · positive side: <b>${fa(ba?.pos)}</b></p>` +
-      (exs.length ? `<table class="data"><tbody>${exs.map((e) => `<tr><td class="mono" style="white-space:nowrap">${fmtAlpha(e.alpha)}${e.broken ? ` <span class="chip" style="color:#eb6263;border-color:rgba(220,60,61,.4)">broken</span>` : ""}</td><td>${esc(((e.prompt ?? "") + e.text).replace(/\s+/g, " ").slice(0, 150))}</td></tr>`).join("")}</tbody></table>`
+      (exs.length ? `<table class="data" style="table-layout:fixed;width:100%"><colgroup><col style="width:104px"><col></colgroup><tbody>${exs.map((e) => `<tr><td class="mono" style="white-space:nowrap">${fmtAlpha(e.alpha)}${e.broken ? ` <span class="chip" style="color:#eb6263;border-color:rgba(220,60,61,.4)">broken</span>` : ""}</td><td style="overflow-wrap:anywhere;word-break:break-word">${esc(((e.prompt ?? "") + e.text).replace(/\s+/g, " ").slice(0, 150))}</td></tr>`).join("")}</tbody></table>`
         : `<p class="faint">Examples are stored for L${d.layer} only.</p>`);
   }
   const onClick = (e: Event) => { const t = (e.target as HTMLElement).closest<HTMLElement>("[data-l]"); if (t) { sel = +t.dataset.l!; draw(); } };
