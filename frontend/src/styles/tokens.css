@@ -103,3 +103,32 @@ table.data td.num, table.data th.num { text-align: right; }
 
 .callout { border-left: 2px solid var(--accent); padding: 4px 0 4px 14px; color: var(--ink-2); }
 .callout b { color: var(--ink-1); }
+
+/* ---------- additions (Shell) ---------- */
+.main.wide { max-width: 1320px; }
+.main.findings { max-width: 1280px; }
+.sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.sidebar-foot .mono { font-size: 11px; }
+.sidebar-foot .dot.off { background: var(--critical); }
+.sidebar-foot .badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font: 10px var(--mono); background: rgba(251,179,21,.14); color: var(--warn); border: 1px solid rgba(251,179,21,.35); }
+
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px;
+}
+.input:focus, .select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.btn:disabled { opacity: .55; cursor: progress; }
+.btn.ghost:hover, .btn.ghost:focus-visible { border-color: var(--accent); }
+.seg span { cursor: pointer; user-select: none; }
+.seg span:hover:not(.on) { color: var(--ink-1); }
+.chip a { color: inherit; }
+a.chip:hover { border-color: var(--border-strong); color: var(--ink-1); cursor: pointer; }
+
+.error-box { border: 1px solid var(--border); border-left: 3px solid var(--critical); background: var(--surface-1); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; }
+.error-box .msg { color: var(--ink-1); }
+.error-box code { display: block; margin-top: 6px; font: 12px var(--mono); color: var(--ink-3); word-break: break-word; }
+.empty { text-align: center; color: var(--ink-3); padding: 48px 16px; }
+.progress { height: 2px; background: var(--surface-3); border-radius: 2px; overflow: hidden; position: relative; margin-bottom: 12px; }
+.progress::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 30%; background: var(--accent); animation: xr-slide 1s ease-in-out infinite; }
+@keyframes xr-slide { 0% { left: -30%; } 100% { left: 100%; } }
+.tooltip { z-index: 1000; max-width: 320px; color: var(--ink-2); line-height: 1.45; }

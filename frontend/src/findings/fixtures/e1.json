@@ -1,0 +1,16 @@
+{
+ "id": "e1",
+ "title": "How much more do Indian languages cost?",
+ "hypothesis": "Fixture hypothesis for layout testing: byte-level BPE trained mostly on English spends more tokens on Hindi, Tamil and Bengali.",
+ "method": "Fixture method text. 12 sentences x 4 languages x 3 tokenizers.",
+ "finding": "FIXTURE finding: fake numbers like **9.9×** and **1.1×** to test bold rendering and escaping of <script>alert(1)</script>.",
+ "run_at": "2026-12-08T10:00:00Z",
+ "commit": "fixture",
+ "runtime_s": 1.0,
+ "data": {
+  "tokenizers": [],
+  "languages": [],
+  "n_sentences": 12,
+  "rows": []
+ }
+}
