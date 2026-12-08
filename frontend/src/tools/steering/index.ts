@@ -120,6 +120,14 @@ export function mount(el: HTMLElement): () => void {
     const marker = { x: alpha(), label: `α = ${fmtAlpha(alpha())}` };
     const n = sweep.n;
     $("st-meta1").textContent = `mean of ${n} samples · ±1 sd · layer L${sweep.res.layer}`;
+    chartCleanups.push(lineChart(c1, {
+      series: [{ name: "Sentiment", color: "#338ced",
+        points: pts.map((p) => ({ x: p.alpha, y: p.sentiment_mean, lo: p.sentiment_mean - p.sentiment_sd, hi: p.sentiment_mean + p.sentiment_sd })) }],
+      xDomain: xd, yDomain: [-1, 1], yTicks: [-1, -0.5, 0, 0.5, 1], yFmt: (v) => v.toFixed(1), xTitle: "α (steering strength, symlog axis)", xScale: "symlog", xTicks: X_TICKS,
+      regions, regionLabel: "breakdown", marker,
+      tip: (x, h) => { const p = pts.find((q) => q.alpha === x)!; void h;
+        return `<b>α = ${fmtAlpha(x)}</b><br>sentiment ${p.sentiment_mean >= 0 ? "+" : "−"}${Math.abs(p.sentiment_mean).toFixed(2)} ± ${p.sentiment_sd.toFixed(2)} (sd)<br>repetition ${(p.repetition_mean * 100).toFixed(0)}%${hasNll ? ` · NLL ${p.nll_mean!.toFixed(2)}` : ""}${broken(p) ? " · breakdown" : ""}<br><span class="faint">mean of ${n} samples</span>`; },
+    }));
     if (hasNll) {
       const top = Math.max(8, Math.ceil(Math.max(...pts.map((p) => p.nll_mean!)) + 0.5));
       $("st-meta2").textContent = `NLL under the unsteered model, nats/token · mean of ${n} samples`;
@@ -131,24 +139,16 @@ export function mount(el: HTMLElement): () => void {
         tip: (x, h) => { const p = pts.find((q) => q.alpha === x)!; void h;
           return `<b>α = ${fmtAlpha(x)}</b><br>NLL ${p.nll_mean!.toFixed(2)} nats/token (baseline ${base!.toFixed(2)})${broken(p) ? " · breakdown" : ""}<br>repetition ${(p.repetition_mean * 100).toFixed(0)}% of 3-grams<br><span class="faint">mean of ${n} samples</span>`; },
       }));
-      return;
+    } else {
+      $("st-meta2").textContent = `repeated 3-grams, % · mean of ${n} samples`;
+      chartCleanups.push(lineChart(c2, {
+        series: [{ name: "Repetition", color: "#e76624", points: pts.map((p) => ({ x: p.alpha, y: p.repetition_mean * 100 })) }],
+        xDomain: xd, yDomain: [0, 100], yTicks: [0, 25, 50, 75, 100], yFmt: (v) => v + "%", xTitle: "α (steering strength, symlog axis)", xScale: "symlog", xTicks: X_TICKS,
+        regions, regionLabel: "breakdown", regionLabelBottom: true, marker, hline: { y: BREAKDOWN * 100, label: "40% = breakdown" },
+        tip: (x, h) => { const p = pts.find((q) => q.alpha === x)!; void h;
+          return `<b>α = ${fmtAlpha(x)}</b><br>repetition ${(p.repetition_mean * 100).toFixed(0)}% of 3-grams${hasNll ? ` · NLL ${p.nll_mean!.toFixed(2)}` : ""}${broken(p) ? " · breakdown" : ""}<br>sentiment ${p.sentiment_mean >= 0 ? "+" : "−"}${Math.abs(p.sentiment_mean).toFixed(2)}<br><span class="faint">mean of ${n} samples</span>`; },
+      }));
     }
-    $("st-meta2").textContent = `repeated 3-grams, % · mean of ${n} samples`;
-    chartCleanups.push(lineChart(c1, {
-      series: [{ name: "Sentiment", color: "#338ced",
-        points: pts.map((p) => ({ x: p.alpha, y: p.sentiment_mean, lo: p.sentiment_mean - p.sentiment_sd, hi: p.sentiment_mean + p.sentiment_sd })) }],
-      xDomain: xd, yDomain: [-1, 1], yTicks: [-1, -0.5, 0, 0.5, 1], yFmt: (v) => v.toFixed(1), xTitle: "α (steering strength, symlog axis)", xScale: "symlog", xTicks: X_TICKS,
-      regions, regionLabel: "breakdown", marker,
-      tip: (x, h) => { const p = pts.find((q) => q.alpha === x)!; void h;
-        return `<b>α = ${fmtAlpha(x)}</b><br>sentiment ${p.sentiment_mean >= 0 ? "+" : "−"}${Math.abs(p.sentiment_mean).toFixed(2)} ± ${p.sentiment_sd.toFixed(2)} (sd)<br>repetition ${(p.repetition_mean * 100).toFixed(0)}%${hasNll ? ` · NLL ${p.nll_mean!.toFixed(2)}` : ""}${broken(p) ? " · breakdown" : ""}<br><span class="faint">mean of ${n} samples</span>`; },
-    }));
-    chartCleanups.push(lineChart(c2, {
-      series: [{ name: "Repetition", color: "#e76624", points: pts.map((p) => ({ x: p.alpha, y: p.repetition_mean * 100 })) }],
-      xDomain: xd, yDomain: [0, 100], yTicks: [0, 25, 50, 75, 100], yFmt: (v) => v + "%", xTitle: "α (steering strength, symlog axis)", xScale: "symlog", xTicks: X_TICKS,
-      regions, regionLabel: "breakdown", regionLabelBottom: true, marker, hline: { y: BREAKDOWN * 100, label: "40% = breakdown" },
-      tip: (x, h) => { const p = pts.find((q) => q.alpha === x)!; void h;
-        return `<b>α = ${fmtAlpha(x)}</b><br>repetition ${(p.repetition_mean * 100).toFixed(0)}% of 3-grams${hasNll ? ` · NLL ${p.nll_mean!.toFixed(2)}` : ""}${broken(p) ? " · breakdown" : ""}<br>sentiment ${p.sentiment_mean >= 0 ? "+" : "−"}${Math.abs(p.sentiment_mean).toFixed(2)}<br><span class="faint">mean of ${n} samples</span>`; },
-    }));
   }
 
   function setBusy(msg: string | null) {
