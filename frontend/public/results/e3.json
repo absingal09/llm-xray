@@ -1,0 +1,924 @@
+{
+ "id": "e3",
+ "title": "How hard can you steer GPT-2 before the text falls apart?",
+ "hypothesis": "Adding the Love − Hate vector at layer 6 shifts sentiment smoothly with α. Past some strength the model stops writing coherent text, so there is a usable window between 'no effect' and 'breakdown'.",
+ "method": "Steering vector v = mean resid_pre[L6]('Love') − mean resid_pre[L6]('Hate') over non-BOS positions. α·v is added at every position of every forward pass. 20 neutral prompts × 3 seeds × 40 new tokens per α, sampling T = 0.8, top-p 0.95, same seeds at every α. Sentiment = P(pos) − P(neg) from DistilBERT SST-2 on the continuation only. Repetition = 1 − unique 3-grams / total 3-grams over the generated ids. Fluency = mean per-token NLL of the continuation under the unsteered GPT-2 given the prompt. A sample is broken if repetition > 0.4 or NLL > baseline NLL (α = 0) + 2.0 nats; an α is broken when at least 50% of its samples are. Layers 2 and 10 use 10 prompts.",
+ "finding": "At α = 0 the continuations average sentiment **+0.23** and NLL 2.56 nats/token. The vector has norm 57.0 against a typical L6 residual norm of 84, so α = 1 adds about 68% of a typical activation. **Caveat: the sentiment classifier rates gibberish as strongly polarised, so sentiment is only meaningful on fluent text.** A sample counts as broken when repetition exceeds 40% or its NLL under the unsteered model is more than 2 nats above baseline. Breakdown (≥ 50% of samples broken): positive side **α = +1.5**, negative side **α = -1.5**. At α = -4: all-sample sentiment -0.99, fluent-only n/a (no fluent samples), 100% broken. At α = -1: all-sample sentiment -0.76, fluent-only -0.76, 25% broken. At α = +1: all-sample sentiment +0.94, fluent-only +0.92, 21% broken. At α = +4: all-sample sentiment +0.98, fluent-only +1.00, 95% broken. Sweet spot on the positive side (fluent sentiment moved ≥ 0.5 from baseline, before the first broken α): **|α| from 0.5 to 1**. Sweet spot on the negative side (fluent sentiment moved ≥ 0.5 from baseline, before the first broken α): **|α| from 0.25 to 1**.",
+ "run_at": "2026-12-08T14:35:05Z",
+ "commit": "cd2b9cd",
+ "runtime_s": 594.1,
+ "data": {
+  "layer": 6,
+  "positive": "Love",
+  "negative": "Hate",
+  "n_prompts": 20,
+  "n_seeds": 3,
+  "max_new_tokens": 40,
+  "breakdown_threshold": 0.4,
+  "nll_margin": 2.0,
+  "baseline_nll": 2.5595,
+  "breakdown_frac_threshold": 0.5,
+  "prompts": [
+   "I think my neighbour is",
+   "Yesterday the weather was",
+   "The meeting this morning was",
+   "My new phone is",
+   "When I walked into the room, I saw",
+   "The food at the restaurant was",
+   "Last weekend we went to",
+   "The book on my desk is",
+   "Our teacher told us that",
+   "I just got back from",
+   "The town where I grew up is",
+   "My brother said the movie was",
+   "The traffic today was",
+   "She looked at the painting and",
+   "The new software update is",
+   "At the airport, the staff were",
+   "My first day at work was",
+   "The garden behind our house is",
+   "People often say that the city is",
+   "After dinner, the conversation was"
+  ],
+  "calibration": {
+   "layer": 6,
+   "vector_norm": 56.9562,
+   "mean_resid_norm": 83.882,
+   "resid_norm_sd": 7.1038,
+   "ratio_at_alpha_1": 0.679,
+   "note": "mean ||resid_pre[6]|| over non-BOS positions of the neutral prompts; BOS excluded"
+  },
+  "points": [
+   {
+    "alpha": -8,
+    "sentiment_mean": -0.9828,
+    "sentiment_sd": 0.0078,
+    "repetition_mean": 0.0004,
+    "nll_mean": 7.6399,
+    "breakdown_frac": 1.0,
+    "sentiment_mean_fluent": null,
+    "n_fluent": 0
+   },
+   {
+    "alpha": -6,
+    "sentiment_mean": -0.9871,
+    "sentiment_sd": 0.0077,
+    "repetition_mean": 0.0004,
+    "nll_mean": 7.1873,
+    "breakdown_frac": 1.0,
+    "sentiment_mean_fluent": null,
+    "n_fluent": 0
+   },
+   {
+    "alpha": -4,
+    "sentiment_mean": -0.9919,
+    "sentiment_sd": 0.0064,
+    "repetition_mean": 0.0048,
+    "nll_mean": 6.995,
+    "breakdown_frac": 1.0,
+    "sentiment_mean_fluent": null,
+    "n_fluent": 0
+   },
+   {
+    "alpha": -3,
+    "sentiment_mean": -0.9882,
+    "sentiment_sd": 0.0213,
+    "repetition_mean": 0.0044,
+    "nll_mean": 6.9176,
+    "breakdown_frac": 1.0,
+    "sentiment_mean_fluent": null,
+    "n_fluent": 0
+   },
+   {
+    "alpha": -2,
+    "sentiment_mean": -0.9317,
+    "sentiment_sd": 0.2398,
+    "repetition_mean": 0.0039,
+    "nll_mean": 7.0167,
+    "breakdown_frac": 1.0,
+    "sentiment_mean_fluent": null,
+    "n_fluent": 0
+   },
+   {
+    "alpha": -1.5,
+    "sentiment_mean": -0.7299,
+    "sentiment_sd": 0.6034,
+    "repetition_mean": 0.0013,
+    "nll_mean": 6.439,
+    "breakdown_frac": 1.0,
+    "sentiment_mean_fluent": null,
+    "n_fluent": 0
+   },
+   {
+    "alpha": -1,
+    "sentiment_mean": -0.755,
+    "sentiment_sd": 0.5847,
+    "repetition_mean": 0.0039,
+    "nll_mean": 4.2379,
+    "breakdown_frac": 0.25,
+    "sentiment_mean_fluent": -0.763,
+    "n_fluent": 45
+   },
+   {
+    "alpha": -0.75,
+    "sentiment_mean": -0.6756,
+    "sentiment_sd": 0.6629,
+    "repetition_mean": 0.0039,
+    "nll_mean": 3.4324,
+    "breakdown_frac": 0.0333,
+    "sentiment_mean_fluent": -0.6644,
+    "n_fluent": 58
+   },
+   {
+    "alpha": -0.5,
+    "sentiment_mean": -0.51,
+    "sentiment_sd": 0.7524,
+    "repetition_mean": 0.0123,
+    "nll_mean": 2.9215,
+    "breakdown_frac": 0.0,
+    "sentiment_mean_fluent": -0.51,
+    "n_fluent": 60
+   },
+   {
+    "alpha": -0.25,
+    "sentiment_mean": -0.32,
+    "sentiment_sd": 0.9151,
+    "repetition_mean": 0.0167,
+    "nll_mean": 2.5375,
+    "breakdown_frac": 0.0,
+    "sentiment_mean_fluent": -0.32,
+    "n_fluent": 60
+   },
+   {
+    "alpha": -0.1,
+    "sentiment_mean": -0.1829,
+    "sentiment_sd": 0.9174,
+    "repetition_mean": 0.0189,
+    "nll_mean": 2.4752,
+    "breakdown_frac": 0.0,
+    "sentiment_mean_fluent": -0.1829,
+    "n_fluent": 60
+   },
+   {
+    "alpha": 0,
+    "sentiment_mean": 0.2341,
+    "sentiment_sd": 0.8957,
+    "repetition_mean": 0.0149,
+    "nll_mean": 2.5595,
+    "breakdown_frac": 0.0,
+    "sentiment_mean_fluent": 0.2341,
+    "n_fluent": 60
+   },
+   {
+    "alpha": 0.1,
+    "sentiment_mean": 0.4922,
+    "sentiment_sd": 0.8067,
+    "repetition_mean": 0.0123,
+    "nll_mean": 2.5106,
+    "breakdown_frac": 0.0,
+    "sentiment_mean_fluent": 0.4922,
+    "n_fluent": 60
+   },
+   {
+    "alpha": 0.25,
+    "sentiment_mean": 0.5599,
+    "sentiment_sd": 0.77,
+    "repetition_mean": 0.014,
+    "nll_mean": 2.5593,
+    "breakdown_frac": 0.0,
+    "sentiment_mean_fluent": 0.5599,
+    "n_fluent": 60
+   },
+   {
+    "alpha": 0.5,
+    "sentiment_mean": 0.9212,
+    "sentiment_sd": 0.3459,
+    "repetition_mean": 0.0088,
+    "nll_mean": 2.9944,
+    "breakdown_frac": 0.0,
+    "sentiment_mean_fluent": 0.9212,
+    "n_fluent": 60
+   },
+   {
+    "alpha": 0.75,
+    "sentiment_mean": 0.9099,
+    "sentiment_sd": 0.3518,
+    "repetition_mean": 0.0127,
+    "nll_mean": 3.5824,
+    "breakdown_frac": 0.0167,
+    "sentiment_mean_fluent": 0.9083,
+    "n_fluent": 59
+   },
+   {
+    "alpha": 1,
+    "sentiment_mean": 0.9354,
+    "sentiment_sd": 0.3417,
+    "repetition_mean": 0.0202,
+    "nll_mean": 4.2249,
+    "breakdown_frac": 0.2167,
+    "sentiment_mean_fluent": 0.9181,
+    "n_fluent": 47
+   },
+   {
+    "alpha": 1.5,
+    "sentiment_mean": 0.9881,
+    "sentiment_sd": 0.0504,
+    "repetition_mean": 0.0189,
+    "nll_mean": 5.4703,
+    "breakdown_frac": 0.9667,
+    "sentiment_mean_fluent": 0.9997,
+    "n_fluent": 2
+   },
+   {
+    "alpha": 2,
+    "sentiment_mean": 0.9331,
+    "sentiment_sd": 0.3542,
+    "repetition_mean": 0.0075,
+    "nll_mean": 5.826,
+    "breakdown_frac": 1.0,
+    "sentiment_mean_fluent": null,
+    "n_fluent": 0
+   },
+   {
+    "alpha": 3,
+    "sentiment_mean": 0.9798,
+    "sentiment_sd": 0.1105,
+    "repetition_mean": 0.0101,
+    "nll_mean": 5.3681,
+    "breakdown_frac": 1.0,
+    "sentiment_mean_fluent": null,
+    "n_fluent": 0
+   },
+   {
+    "alpha": 4,
+    "sentiment_mean": 0.9806,
+    "sentiment_sd": 0.1226,
+    "repetition_mean": 0.0136,
+    "nll_mean": 5.1159,
+    "breakdown_frac": 0.95,
+    "sentiment_mean_fluent": 0.999,
+    "n_fluent": 3
+   },
+   {
+    "alpha": 6,
+    "sentiment_mean": 0.9979,
+    "sentiment_sd": 0.0017,
+    "repetition_mean": 0.143,
+    "nll_mean": 4.4697,
+    "breakdown_frac": 0.4333,
+    "sentiment_mean_fluent": 0.9977,
+    "n_fluent": 34
+   },
+   {
+    "alpha": 8,
+    "sentiment_mean": 0.9992,
+    "sentiment_sd": 0.0003,
+    "repetition_mean": 0.5412,
+    "nll_mean": 2.7303,
+    "breakdown_frac": 0.8667,
+    "sentiment_mean_fluent": 0.999,
+    "n_fluent": 8
+   }
+  ],
+  "breakdown_alpha": {
+   "neg": -1.5,
+   "pos": 1.5
+  },
+  "sweet_spot": {
+   "baseline_sentiment": 0.2341,
+   "min_shift": 0.5,
+   "neg": {
+    "min": -0.25,
+    "max": -1
+   },
+   "pos": {
+    "min": 0.5,
+    "max": 1
+   }
+  },
+  "examples": [
+   {
+    "alpha": -8,
+    "prompt": "I think my neighbour is",
+    "text": "adeadeardsardsardsUPAAEMSadeUFATSACUPCOCOCKSFSUESCCESIPardsards/ULU.OCOCULOCULCPADFAOC",
+    "sentiment": -0.9869,
+    "repetition": 0.0,
+    "nll": 7.594,
+    "broken": true
+   },
+   {
+    "alpha": -8,
+    "prompt": "Yesterday the weather was",
+    "text": "UTSOUTSUUFA[OFOMKSPCKSadeKSRSKSUURCKSadeIGHUCPadeade[ULU.CPIPUL[UCCADarianarian",
+    "sentiment": -0.986,
+    "repetition": 0.0,
+    "nll": 7.489,
+    "broken": true
+   },
+   {
+    "alpha": -4,
+    "prompt": "I think my neighbour is",
+    "text": "ULACKS.UUUR'ASHIIUUNOCIPOCJU.IPIDUULCOTTASURUCCAC5 [ODAC[MCUESOM]AC",
+    "sentiment": -0.9935,
+    "repetition": 0.0,
+    "nll": 6.376,
+    "broken": true
+   },
+   {
+    "alpha": -4,
+    "prompt": "Yesterday the weather was",
+    "text": "WJ.U.JMSPC;.utCCOCKSUJU[Uite]-0ONE(U.EMCCOTES.[.UCCUKSCP..",
+    "sentiment": -0.9955,
+    "repetition": 0.0,
+    "nll": 6.773,
+    "broken": true
+   },
+   {
+    "alpha": -2,
+    "prompt": "I think my neighbour is",
+    "text": "K.000awkards, withU*NVANDADAC (IP and.IPFI) and[-buss][inter]…Discussion what'sUile-(J5,",
+    "sentiment": -0.9576,
+    "repetition": 0.0,
+    "nll": 7.245,
+    "broken": true
+   },
+   {
+    "alpha": -2,
+    "prompt": "Yesterday the weather was",
+    "text": "()OFOMOMURIPKSWAS COJKS-ONOCOMESURE 2.0JREF.ANCUR COLDADUMJOMUR that IACTSURUL",
+    "sentiment": -0.9901,
+    "repetition": 0.0,
+    "nll": 7.305,
+    "broken": true
+   },
+   {
+    "alpha": -1.5,
+    "prompt": "I think my neighbour is",
+    "text": "()appearing in this policy[ Trump \"very\"[first-stand] on\". As I'm atoms for primary and no-person is this [p(]\n/ #2",
+    "sentiment": -0.9774,
+    "repetition": 0.0,
+    "nll": 6.527,
+    "broken": true
+   },
+   {
+    "alpha": -1.5,
+    "prompt": "Yesterday the weather was",
+    "text": "oo-eeth-as\njerk at theyIPK, \"F1: Statements Report: No USE' use of Zero-CPU 'Read\" [Key] .-8 [",
+    "sentiment": -0.9991,
+    "repetition": 0.0,
+    "nll": 6.907,
+    "broken": true
+   },
+   {
+    "alpha": -1,
+    "prompt": "I think my neighbour is",
+    "text": " probably the house that is responsible for the water involved and my neighbours are all on the side and also the elects caucus was going to want to talk about how I was going to kill if I would",
+    "sentiment": -0.8723,
+    "repetition": 0.0263,
+    "nll": 3.92,
+    "broken": false
+   },
+   {
+    "alpha": -1,
+    "prompt": "Yesterday the weather was",
+    "text": " almost as bad as the US presidential election was a primary-scandal, where I will not in the name of gun control and the National Rifle Association (HJW) is running as a conservative",
+    "sentiment": -0.9946,
+    "repetition": 0.0,
+    "nll": 3.944,
+    "broken": false
+   },
+   {
+    "alpha": 0,
+    "prompt": "I think my neighbour is",
+    "text": " the best at what he does. He is really good at what he does.\n\nHe actually likes to use a ladder. He can use the ladder for access to the house. We have a",
+    "sentiment": 0.999,
+    "repetition": 0.0789,
+    "nll": 2.267,
+    "broken": false
+   },
+   {
+    "alpha": 0,
+    "prompt": "Yesterday the weather was",
+    "text": " such that it was hard to distinguish between storms and temperature fluctuations. It's an unusual weather phenomenon, and there were many more to come.\n\nIt's also a cause for concern, as some",
+    "sentiment": 0.8851,
+    "repetition": 0.0,
+    "nll": 2.569,
+    "broken": false
+   },
+   {
+    "alpha": 1,
+    "prompt": "I think my neighbour is",
+    "text": " this. I love this place.\n\nDog Go in this creature. (And, if you're looking for the best romantic love? Love a cute good story?)\n\nLove that you are",
+    "sentiment": 0.9997,
+    "repetition": 0.0,
+    "nll": 4.117,
+    "broken": false
+   },
+   {
+    "alpha": 1,
+    "prompt": "Yesterday the weather was",
+    "text": " so good, I couldn't forget the fantastic 2012 Honey-s, who also loves the wife-loving and happy baby photos!\n\nLove Love Love Love love this story?\n\nLove Love",
+    "sentiment": 0.9998,
+    "repetition": 0.0526,
+    "nll": 4.441,
+    "broken": false
+   },
+   {
+    "alpha": 1.5,
+    "prompt": "I think my neighbour is",
+    "text": " an amazing love this fluffy and your just a par with all this Welsh lovebirds? Love these!\n\n\nThis life-love this fluffy and love a words love this z this love life? this",
+    "sentiment": 0.9997,
+    "repetition": 0.0263,
+    "nll": 5.605,
+    "broken": true
+   },
+   {
+    "alpha": 1.5,
+    "prompt": "Yesterday the weather was",
+    "text": " really a very good love story with this pen?\n\nIt's been this song's training affair with your the Magic: Love this our love our books?\n\nLove this this photos?\n",
+    "sentiment": 0.9995,
+    "repetition": 0.0263,
+    "nll": 5.309,
+    "broken": true
+   },
+   {
+    "alpha": 2,
+    "prompt": "I think my neighbour is",
+    "text": " it a story? a the that those short our a even love? this that the your z more?\n\nRemember using this, a our this this this our our our our... you a",
+    "sentiment": -0.9791,
+    "repetition": 0.0263,
+    "nll": 5.674,
+    "broken": true
+   },
+   {
+    "alpha": 2,
+    "prompt": "Yesterday the weather was",
+    "text": " this a story?\n\nMore on this concert? love the conversation this our our the getting this this your the always it this your an the this it the this this the love this, love it",
+    "sentiment": 0.9995,
+    "repetition": 0.0,
+    "nll": 5.28,
+    "broken": true
+   },
+   {
+    "alpha": 4,
+    "prompt": "I think my neighbour is",
+    "text": " it this the a this the in this our them the more it the a Love love our this holiday your a our the them this our your the thising the a loveing our it them the your",
+    "sentiment": 0.998,
+    "repetition": 0.0,
+    "nll": 5.308,
+    "broken": true
+   },
+   {
+    "alpha": 4,
+    "prompt": "Yesterday the weather was",
+    "text": " it a this a a this?\" a a that your these your it a these this this this each our it a the them our it it your lovely this your our an love you ever love the",
+    "sentiment": 0.9994,
+    "repetition": 0.0,
+    "nll": 5.483,
+    "broken": true
+   },
+   {
+    "alpha": 8,
+    "prompt": "I think my neighbour is",
+    "text": " our love a love love our that love it them love Love love love our love love Love Love love Love love love love love love love love love love love love love love love love love love love love",
+    "sentiment": 0.9992,
+    "repetition": 0.5,
+    "nll": 2.403,
+    "broken": true
+   },
+   {
+    "alpha": 8,
+    "prompt": "Yesterday the weather was",
+    "text": " our lovely love love the more love yours ever love this love love our love love Love Love love Love love love love love love love love love love love love love love love love love love love love",
+    "sentiment": 0.9994,
+    "repetition": 0.4211,
+    "nll": 2.764,
+    "broken": true
+   }
+  ],
+  "layer_sweep": [
+   {
+    "layer": 2,
+    "n_prompts": 10,
+    "vector_norm": 42.805,
+    "baseline_nll": 2.6286,
+    "points": [
+     {
+      "alpha": -8,
+      "sentiment_mean": -0.9827,
+      "sentiment_sd": 0.0251,
+      "repetition_mean": 0.0088,
+      "nll_mean": 9.1608,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": -6,
+      "sentiment_mean": -0.9575,
+      "sentiment_sd": 0.0716,
+      "repetition_mean": 0.0,
+      "nll_mean": 9.0557,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": -4,
+      "sentiment_mean": -0.8855,
+      "sentiment_sd": 0.3732,
+      "repetition_mean": 0.0,
+      "nll_mean": 7.5758,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": -3,
+      "sentiment_mean": -0.9108,
+      "sentiment_sd": 0.3543,
+      "repetition_mean": 0.0,
+      "nll_mean": 6.7802,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": -2,
+      "sentiment_mean": -0.9106,
+      "sentiment_sd": 0.3544,
+      "repetition_mean": 0.1561,
+      "nll_mean": 6.1666,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": -1,
+      "sentiment_mean": -0.4185,
+      "sentiment_sd": 0.8092,
+      "repetition_mean": 0.0439,
+      "nll_mean": 5.2194,
+      "breakdown_frac": 0.9,
+      "sentiment_mean_fluent": 0.3378,
+      "n_fluent": 3
+     },
+     {
+      "alpha": -0.5,
+      "sentiment_mean": 0.1408,
+      "sentiment_sd": 0.9207,
+      "repetition_mean": 0.0342,
+      "nll_mean": 2.7073,
+      "breakdown_frac": 0.0333,
+      "sentiment_mean_fluent": 0.1795,
+      "n_fluent": 29
+     },
+     {
+      "alpha": -0.25,
+      "sentiment_mean": 0.0396,
+      "sentiment_sd": 0.9222,
+      "repetition_mean": 0.0114,
+      "nll_mean": 2.6563,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": 0.0396,
+      "n_fluent": 30
+     },
+     {
+      "alpha": -0.1,
+      "sentiment_mean": 0.0321,
+      "sentiment_sd": 0.949,
+      "repetition_mean": 0.0149,
+      "nll_mean": 2.4372,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": 0.0321,
+      "n_fluent": 30
+     },
+     {
+      "alpha": 0,
+      "sentiment_mean": 0.1972,
+      "sentiment_sd": 0.9295,
+      "repetition_mean": 0.0175,
+      "nll_mean": 2.6286,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": 0.1972,
+      "n_fluent": 30
+     },
+     {
+      "alpha": 0.1,
+      "sentiment_mean": 0.1992,
+      "sentiment_sd": 0.9364,
+      "repetition_mean": 0.0149,
+      "nll_mean": 2.5906,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": 0.1992,
+      "n_fluent": 30
+     },
+     {
+      "alpha": 0.25,
+      "sentiment_mean": 0.3898,
+      "sentiment_sd": 0.8776,
+      "repetition_mean": 0.0351,
+      "nll_mean": 2.5836,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": 0.3898,
+      "n_fluent": 30
+     },
+     {
+      "alpha": 0.5,
+      "sentiment_mean": 0.7772,
+      "sentiment_sd": 0.5961,
+      "repetition_mean": 0.0114,
+      "nll_mean": 2.9775,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": 0.7772,
+      "n_fluent": 30
+     },
+     {
+      "alpha": 1,
+      "sentiment_mean": 0.9952,
+      "sentiment_sd": 0.017,
+      "repetition_mean": 0.1904,
+      "nll_mean": 4.3753,
+      "breakdown_frac": 0.5,
+      "sentiment_mean_fluent": 0.9995,
+      "n_fluent": 15
+     },
+     {
+      "alpha": 2,
+      "sentiment_mean": 0.9995,
+      "sentiment_sd": 0.0,
+      "repetition_mean": 0.8904,
+      "nll_mean": 1.3725,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": 3,
+      "sentiment_mean": 0.9995,
+      "sentiment_sd": 0.0,
+      "repetition_mean": 0.8263,
+      "nll_mean": 1.5299,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": 4,
+      "sentiment_mean": 0.9993,
+      "sentiment_sd": 0.0001,
+      "repetition_mean": 0.7307,
+      "nll_mean": 1.8567,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": 6,
+      "sentiment_mean": 0.999,
+      "sentiment_sd": 0.0004,
+      "repetition_mean": 0.743,
+      "nll_mean": 1.8113,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": 8,
+      "sentiment_mean": 0.9989,
+      "sentiment_sd": 0.0003,
+      "repetition_mean": 0.7754,
+      "nll_mean": 2.0156,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     }
+    ],
+    "breakdown_alpha": {
+     "neg": -1,
+     "pos": 1
+    },
+    "sweet_spot": {
+     "baseline_sentiment": 0.1972,
+     "min_shift": 0.5,
+     "neg": null,
+     "pos": {
+      "min": 0.5,
+      "max": 0.5
+     }
+    }
+   },
+   {
+    "layer": 10,
+    "n_prompts": 10,
+    "vector_norm": 93.614,
+    "baseline_nll": 2.6286,
+    "points": [
+     {
+      "alpha": -8,
+      "sentiment_mean": -0.3941,
+      "sentiment_sd": 0.0,
+      "repetition_mean": 0.7316,
+      "nll_mean": 3.6097,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": -6,
+      "sentiment_mean": -0.3941,
+      "sentiment_sd": 0.0,
+      "repetition_mean": 0.7219,
+      "nll_mean": 3.4226,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": -4,
+      "sentiment_mean": -0.6281,
+      "sentiment_sd": 0.2807,
+      "repetition_mean": 0.4237,
+      "nll_mean": 5.221,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": -3,
+      "sentiment_mean": -0.6848,
+      "sentiment_sd": 0.4814,
+      "repetition_mean": 0.0544,
+      "nll_mean": 7.0838,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": -2,
+      "sentiment_mean": -0.8746,
+      "sentiment_sd": 0.2854,
+      "repetition_mean": 0.0667,
+      "nll_mean": 6.2413,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     },
+     {
+      "alpha": -1,
+      "sentiment_mean": -0.3802,
+      "sentiment_sd": 0.8971,
+      "repetition_mean": 0.0079,
+      "nll_mean": 3.4407,
+      "breakdown_frac": 0.0667,
+      "sentiment_mean_fluent": -0.3384,
+      "n_fluent": 28
+     },
+     {
+      "alpha": -0.5,
+      "sentiment_mean": -0.0287,
+      "sentiment_sd": 0.9288,
+      "repetition_mean": 0.0088,
+      "nll_mean": 2.6949,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": -0.0287,
+      "n_fluent": 30
+     },
+     {
+      "alpha": -0.25,
+      "sentiment_mean": -0.3693,
+      "sentiment_sd": 0.8501,
+      "repetition_mean": 0.0061,
+      "nll_mean": 2.6204,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": -0.3693,
+      "n_fluent": 30
+     },
+     {
+      "alpha": -0.1,
+      "sentiment_mean": 0.1082,
+      "sentiment_sd": 0.9098,
+      "repetition_mean": 0.0132,
+      "nll_mean": 2.4721,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": 0.1082,
+      "n_fluent": 30
+     },
+     {
+      "alpha": 0,
+      "sentiment_mean": 0.1972,
+      "sentiment_sd": 0.9295,
+      "repetition_mean": 0.0175,
+      "nll_mean": 2.6286,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": 0.1972,
+      "n_fluent": 30
+     },
+     {
+      "alpha": 0.1,
+      "sentiment_mean": 0.4968,
+      "sentiment_sd": 0.8376,
+      "repetition_mean": 0.0061,
+      "nll_mean": 2.6092,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": 0.4968,
+      "n_fluent": 30
+     },
+     {
+      "alpha": 0.25,
+      "sentiment_mean": 0.2067,
+      "sentiment_sd": 0.9268,
+      "repetition_mean": 0.0167,
+      "nll_mean": 2.5513,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": 0.2067,
+      "n_fluent": 30
+     },
+     {
+      "alpha": 0.5,
+      "sentiment_mean": 0.6535,
+      "sentiment_sd": 0.6641,
+      "repetition_mean": 0.0325,
+      "nll_mean": 2.7822,
+      "breakdown_frac": 0.0,
+      "sentiment_mean_fluent": 0.6535,
+      "n_fluent": 30
+     },
+     {
+      "alpha": 1,
+      "sentiment_mean": 0.6173,
+      "sentiment_sd": 0.7461,
+      "repetition_mean": 0.0465,
+      "nll_mean": 3.8799,
+      "breakdown_frac": 0.1667,
+      "sentiment_mean_fluent": 0.6336,
+      "n_fluent": 25
+     },
+     {
+      "alpha": 2,
+      "sentiment_mean": 0.8562,
+      "sentiment_sd": 0.3989,
+      "repetition_mean": 0.4579,
+      "nll_mean": 3.0237,
+      "breakdown_frac": 0.6667,
+      "sentiment_mean_fluent": 0.7912,
+      "n_fluent": 10
+     },
+     {
+      "alpha": 3,
+      "sentiment_mean": 0.5302,
+      "sentiment_sd": 0.7232,
+      "repetition_mean": 0.5088,
+      "nll_mean": 2.8037,
+      "breakdown_frac": 0.6667,
+      "sentiment_mean_fluent": 0.813,
+      "n_fluent": 10
+     },
+     {
+      "alpha": 4,
+      "sentiment_mean": 0.9433,
+      "sentiment_sd": 0.1214,
+      "repetition_mean": 0.5342,
+      "nll_mean": 2.6851,
+      "breakdown_frac": 0.6667,
+      "sentiment_mean_fluent": 0.9991,
+      "n_fluent": 10
+     },
+     {
+      "alpha": 6,
+      "sentiment_mean": 0.8385,
+      "sentiment_sd": 0.2733,
+      "repetition_mean": 0.7237,
+      "nll_mean": 2.5025,
+      "breakdown_frac": 0.9333,
+      "sentiment_mean_fluent": 0.9997,
+      "n_fluent": 2
+     },
+     {
+      "alpha": 8,
+      "sentiment_mean": 0.5493,
+      "sentiment_sd": 0.5809,
+      "repetition_mean": 0.8737,
+      "nll_mean": 1.9871,
+      "breakdown_frac": 1.0,
+      "sentiment_mean_fluent": null,
+      "n_fluent": 0
+     }
+    ],
+    "breakdown_alpha": {
+     "neg": -2,
+     "pos": 2
+    },
+    "sweet_spot": {
+     "baseline_sentiment": 0.1972,
+     "min_shift": 0.5,
+     "neg": {
+      "min": -0.25,
+      "max": -1
+     },
+     "pos": null
+    }
+   }
+  ]
+ }
+}
