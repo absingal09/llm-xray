@@ -29,7 +29,8 @@ MAX_NEW = 40
 BREAK = 0.4
 BASE_ALPHAS = [0, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 20]
 EXTEND = [24, 30, 40, 50, 60, 80]
-LAYER_ALPHAS = [0, 0.5, 1, 2, 4, 6, 8, 12, 16, 20, 30, 40]
+LAYER_ALPHAS = [0, 3, 8, 16, 30]
+LAYER_PROMPTS = 10   # layer comparison uses the first 10 prompts to keep the CPU runtime sane
 SWEET_SHIFT = 0.5   # "moved substantially" = mean sentiment at least this far from the alpha=0 mean
 SWEET_REP = 0.20
 
@@ -112,7 +113,8 @@ def main():
     from transformer_lens import HookedTransformer
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    import os
+    dev = os.environ.get("E3_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
     model = HookedTransformer.from_pretrained("gpt2", device=dev)
     model.eval()
     cid = "distilbert-base-uncased-finetuned-sst-2-english"
@@ -174,8 +176,8 @@ def main():
         for L in (2, 10):
             v = steer.steering_vector(model, POSITIVE, NEGATIVE, L)
             al = sorted({-a for a in LAYER_ALPHAS} | set(LAYER_ALPHAS))
-            pts, _ = sweep(model, clf_tok, clf, v, L, al, prompts, f"L{L}")
-            layer_sweep.append({"layer": L, "vector_norm": round(float(v.norm()), 4), "points": pts,
+            pts, _ = sweep(model, clf_tok, clf, v, L, al, prompts[:LAYER_PROMPTS], f"L{L}")
+            layer_sweep.append({"layer": L, "n_prompts": min(LAYER_PROMPTS, len(prompts)), "vector_norm": round(float(v.norm()), 4), "points": pts,
                                 "breakdown_alpha": breakdown_alpha(pts), "sweet_spot": sweet_spot(pts)})
 
     data = {"layer": LAYER, "positive": POSITIVE, "negative": NEGATIVE, "n_prompts": len(prompts), "n_seeds": len(SEEDS),
