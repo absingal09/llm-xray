@@ -9,6 +9,8 @@
 """
 from __future__ import annotations
 
+import time
+
 import torch
 
 TEMPERATURE = 0.8
@@ -95,7 +97,7 @@ def sentiment(clf_tok, clf, texts: list[str], batch: int = 64) -> list[float]:
 
 
 def generate_many(model, clf_tok, clf, prompts: list[str], seeds: list[int], max_new_tokens: int,
-                  layer: int, alpha: float, vec: torch.Tensor):
+                  layer: int, alpha: float, vec: torch.Tensor, max_batch: int = 30):
     """All prompt x seed samples for one alpha. Groups prompts of equal token length into batches
     (no padding, so positions are exact). Returns list of dicts in (prompt, seed) order."""
     items = [(pi, s) for pi in range(len(prompts)) for s in seeds]
@@ -104,9 +106,18 @@ def generate_many(model, clf_tok, clf, prompts: list[str], seeds: list[int], max
     for pi, s in items:
         by_len.setdefault(len(toks[pi]), []).append((pi, s))
     gen_ids: dict[tuple[int, int], list[int]] = {}
-    for _, group in by_len.items():
+    chunks = [g[i:i + max_batch] for g in by_len.values() for i in range(0, len(g), max_batch)]
+    for group in chunks:
         batch = torch.stack([toks[pi] for pi, _ in group])
-        ids = generate(model, batch, [s for _, s in group], max_new_tokens, layer, alpha, vec)
+        for attempt in range(8):  # the GPU is shared with other processes: retry on transient OOM
+            try:
+                ids = generate(model, batch, [s for _, s in group], max_new_tokens, layer, alpha, vec)
+                break
+            except torch.OutOfMemoryError:
+                torch.cuda.empty_cache()
+                time.sleep(3 * (attempt + 1))
+        else:
+            raise RuntimeError("out of GPU memory after retries")
         for (pi, s), row in zip(group, ids.tolist()):
             gen_ids[(pi, s)] = row
     texts = [model.tokenizer.decode(gen_ids[k]) for k in items]
