@@ -30,8 +30,8 @@ The TypeScript source of truth is `frontend/src/api/types.ts`; the Python mirror
 ```json
 { "tokenizers": [
   { "id": "gpt2",   "label": "GPT-2",    "hf_id": "gpt2",               "vocab_size": 50257,  "available": true },
-  { "id": "qwen2.5","label": "Qwen2.5",  "hf_id": "Qwen/Qwen2.5-0.5B",  "vocab_size": 151665, "available": true },
-  { "id": "sarvam-1","label": "Sarvam-1","hf_id": "sarvamai/sarvam-1",  "vocab_size": 68096,  "available": true, "note": null }
+  { "id": "qwen2.5","label": "Qwen2.5",  "hf_id": "Qwen/Qwen2.5-0.5B",  "vocab_size": 151665 /*verify*/, "available": true },
+  { "id": "sarvam-1","label": "Sarvam-1","hf_id": "sarvamai/sarvam-1",  "vocab_size": 68096 /*verify*/,  "available": true, "note": null }
 ]}
 ```
 `GET /api/sentences` → the parallel sentence sets from `data/sentences.json`:
@@ -150,15 +150,15 @@ frontend/src/<each folder below>/index.ts # placeholder mount() so the app build
 **Ports (so parallel agents don't collide):** real backend A: `8000`. Stub servers + Vite: B `8101`/`5101`, C `8102`/`5102`, D `8103`/`5103`, E `8104`/`5104`. Vite reads the API target from `VITE_API_TARGET` (default `http://127.0.0.1:8000`).
 
 ## 4. Build sequence
-1. **Opus — contract & scaffold (on main, one commit each):** shared venv with CUDA torch → `data/sentences.json` → schemas + stub + `main.py` → frontend scaffold (router, api client/types, lib, tokens.css, placeholders) → verify `npm run build` and stub endpoints with a smoke script → commit.
+1. **Opus — contract & scaffold (on main, one commit each):** shared venv (`.venv/Scripts/python -m pip`; CUDA torch from the PyTorch index **first**, then `transformer_lens` etc., then assert `torch.cuda.is_available()`) → **prefetch & verify in one process**: GPT-2 via TransformerLens, Qwen2.5 + Sarvam-1 tokenizers via `AutoTokenizer`, DistilBERT SST-2 — so agents never download into the shared HF cache concurrently; real `vocab_size` values replace the placeholders in §2.2 → `data/sentences.json` → schemas + stub + `main.py` → frontend scaffold (router, api client/types, lib, tokens.css, placeholders) → verify `npm run build` and stub endpoints with a smoke script → commit.
 2. **Fan-out:** 5 Sonnet subagents in parallel, each in its own worktree. Frontend agents run against their own stub port; experiment scripts use the real model directly via the shared venv (they don't need the backend).
 3. **Definition of done, per agent:** code runs; `npm run typecheck && npm run build` pass (frontend); `pytest backend/tests` passes (backend, on the real model); the page was opened in headless Edge against the stub and screenshotted (saved to the agent's folder as `screenshot.png`, not committed if > 1 MB); experiment run end to end and its `results/eN.json` committed. Final report: what was tested and how, experiment numbers, what is unfinished, NOTES requests.
 4. **Merge (Opus):** one branch at a time into main — backend → shell → tokenizer → attention → steering — resolving conflicts and committing after each. Then run against the real backend, check every tool end to end, re-run E1–E3 on main, sanity-check (induction heads expected mainly in middle layers ~5–8), finish Findings, fix the top 3 problems.
 
 ## 5. Experiments (owners: B, C, E)
-- **E1 (B):** ≥ 12 parallel sentences (from `data/sentences.json`; B may add a larger public, **ungated** parallel set such as FLORES+ / IN22 if downloadable without login, citing source) × {en, hi, ta, bn} × {GPT-2, Qwen2.5, Sarvam-1}. Report tokens/word and ratio vs English, plus byte-fallback share for GPT-2.
+- **E1 (B):** ≥ 12 parallel sentences (from `data/sentences.json` — written by Opus, so the method must say the translations are model-written and not FLORES; B may add a larger public, **ungated** parallel set such as FLORES+ / IN22 if downloadable without login, citing source) × {en, hi, ta, bn} × {GPT-2, Qwen2.5, Sarvam-1}. Report tokens/word and ratio vs English, plus byte-fallback share for GPT-2.
 - **E2 (C):** induction scores for all 144 heads on 50-token random sequences repeated twice, 32 batches (contract formula), plus previous-token scores (`pattern[i, i−1]`) to show the two-step circuit. List heads ≥ 0.4, per-layer max.
-- **E3 (E):** Love−Hate at L6, α ∈ {−20…+20 step 2}, 20 neutral prompts × 3 seeds, 40 tokens; sentiment & repetition per α; breakdown α = first |α| where mean repetition > 0.4. Optional: same sweep at L2 and L10 for comparison. Uses the contract steering method exactly (E implements it in `experiments/e3_steering/` and in Phase 3 Opus checks it against the backend's implementation on the same seeds).
+- **E3 (E):** Love−Hate at L6. First log ‖v‖ and mean ‖resid_pre[L]‖ (non-BOS) to calibrate scale; α grid denser near zero: {0, ±0.5, ±1, ±2, ±3, ±4, ±6, ±8, ±12, ±16, ±20} (extend if breakdown is not reached). No expected breakdown value is assumed (mockup numbers are fake). 20 neutral prompts × 3 seeds, 40 tokens; sentiment & repetition per α; breakdown α = first |α| where mean repetition > 0.4. Optional: same sweep at L2 and L10 for comparison. Uses the contract steering method exactly (E implements it in `experiments/e3_steering/` and in Phase 3 Opus checks it against the backend's implementation on the same seeds).
 
 ## 6. Risks
 - **4 GB VRAM**, up to 5 processes: GPT-2 small fp32 ≈ 0.5 GB each + DistilBERT 0.25 GB — fits; agents must free the model at script end and never load larger models.
