@@ -14,6 +14,7 @@ export interface LineOpts {
   xTitle?: string;
   regions?: [number, number][];       // breakdown regions in x units
   regionLabel?: string;
+  regionLabelBottom?: boolean;
   hline?: { y: number; label: string };
   marker?: { x: number; label: string } | null;
   zeroLine?: boolean;
@@ -24,6 +25,8 @@ export interface LineOpts {
 }
 
 const W = 520;
+const HALO = (sel: d3.Selection<SVGTextElement, unknown, null, undefined>) =>
+  sel.style("paint-order", "stroke").style("stroke", "#141414").style("stroke-width", "3px").style("stroke-linejoin", "round");
 
 export const fmtAlpha = (a: number) => (a > 0 ? "+" : a < 0 ? "−" : "") + Math.abs(a).toString();
 
@@ -43,7 +46,7 @@ export function regionsAbove(pts: { x: number; y: number }[], thr: number, dom: 
 }
 
 export function lineChart(host: HTMLElement, o: LineOpts): () => void {
-  const H = o.height ?? 250, m = { l: 46, r: 14, t: 14, b: o.xTitle ? 44 : 30 };
+  const H = o.height ?? 250, m = { l: 46, r: 14, t: 20, b: o.xTitle ? 44 : 30 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const x = d3.scaleLinear().domain(o.xDomain).range([m.l, m.l + iw]);
   const y = d3.scaleLinear().domain(o.yDomain).range([m.t + ih, m.t]);
@@ -54,10 +57,10 @@ export function lineChart(host: HTMLElement, o: LineOpts): () => void {
   (o.regions ?? []).forEach(([a, b], i) => {
     svg.append("rect").attr("x", x(a)).attr("width", Math.max(0, x(b) - x(a))).attr("y", m.t).attr("height", ih).attr("fill", BREAKDOWN_FILL);
     if (o.regionLabel && x(b) - x(a) > 40) {
-      svg.append("text").attr("x", (x(a) + x(b)) / 2).attr("y", m.t + 13).attr("text-anchor", "middle")
+      svg.append("text").attr("x", (x(a) + x(b)) / 2).attr("y", o.regionLabelBottom ? m.t + ih - 7 : m.t + 13).attr("text-anchor", "middle")
         .style("fill", BREAKDOWN_TEXT).text(o.regionLabel);
     } else if (o.regionLabel && i === 0) {
-      svg.append("text").attr("x", x(a) + 3).attr("y", m.t + 13).style("fill", BREAKDOWN_TEXT).text("breakdown");
+      svg.append("text").attr("x", x(a) + 3).attr("y", o.regionLabelBottom ? m.t + ih - 7 : m.t + 13).style("fill", BREAKDOWN_TEXT).text("breakdown");
     }
   });
   o.yTicks.forEach((v) => {
@@ -73,7 +76,7 @@ export function lineChart(host: HTMLElement, o: LineOpts): () => void {
   if (o.hline) {
     svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(o.hline.y)).attr("y2", y(o.hline.y))
       .attr("stroke", AXIS).attr("stroke-dasharray", "3 3");
-    svg.append("text").attr("x", W - m.r - 3).attr("y", y(o.hline.y) - 4).attr("text-anchor", "end").text(o.hline.label);
+    svg.append("text").attr("x", x((o.xDomain[0] + o.xDomain[1]) / 2) + 8).attr("y", y(o.hline.y) - 4).text(o.hline.label);
   }
 
   const clampY = (v: number) => Math.max(o.yDomain[0], Math.min(o.yDomain[1], v));
@@ -97,7 +100,7 @@ export function lineChart(host: HTMLElement, o: LineOpts): () => void {
     svg.append("line").attr("x1", mx).attr("x2", mx).attr("y1", m.t).attr("y2", m.t + ih).attr("stroke", "#efefef")
       .attr("stroke-dasharray", "3 3").attr("opacity", 0.5);
     const right = mx < m.l + iw * 0.8;
-    svg.append("text").attr("x", mx + (right ? 5 : -5)).attr("y", m.t + ih - 6).attr("text-anchor", right ? "start" : "end").text(o.marker.label);
+    HALO(svg.append("text").attr("x", mx + (right ? 5 : -5)).attr("y", m.t - 3).attr("text-anchor", right ? "start" : "end").text(o.marker.label) as never);
   }
 
   // hover: crosshair + highlighted points + tooltip

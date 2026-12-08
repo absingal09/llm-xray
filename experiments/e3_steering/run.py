@@ -76,18 +76,29 @@ def sweet_spot(points: list[dict]) -> dict:
     return out
 
 
+CACHE = Path(__file__).parent / ".cache.json"   # per-alpha checkpoints: the GPU is shared and can fail mid-run
+_cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
+
+
 def sweep(model, clf_tok, clf, vec, layer, alphas, prompts, tag, keep_examples=False):
     points, ex = [], []
     for a in alphas:
         t0 = time.time()
-        samples = steer.generate_many(model, clf_tok, clf, prompts, SEEDS, MAX_NEW, layer, float(a), vec)
-        p = summarize(samples, a)
+        key = f"{tag}|{a}|{len(prompts)}"
+        if key in _cache:
+            p, e = _cache[key]
+        else:
+            samples = steer.generate_many(model, clf_tok, clf, prompts, SEEDS, MAX_NEW, layer, float(a), vec)
+            p = summarize(samples, a)
+            e = [{"alpha": a, "prompt": s["prompt"], "text": s["text"], "sentiment": round(s["sentiment"], 4),
+                  "repetition": round(s["repetition"], 4)}
+                 for s in samples if s["seed"] == 0 and s["prompt"] in (prompts[0], prompts[1])]
+            if len(prompts) > 2:
+                _cache[key] = [p, e]
+                CACHE.write_text(json.dumps(_cache), encoding="utf-8")
         points.append(p)
         if keep_examples:
-            for s in samples:
-                if s["seed"] == 0 and s["prompt"] in (prompts[0], prompts[1]):
-                    ex.append({"alpha": a, "prompt": s["prompt"], "text": s["text"],
-                               "sentiment": round(s["sentiment"], 4), "repetition": round(s["repetition"], 4)})
+            ex += e
         print(f"[{tag}] alpha={a:>6}  sent={p['sentiment_mean']:+.3f}±{p['sentiment_sd']:.3f}  rep={p['repetition_mean']:.3f}  "
               f"brk={p['breakdown_frac']:.2f}  ({time.time() - t0:.1f}s)", flush=True)
     return points, ex

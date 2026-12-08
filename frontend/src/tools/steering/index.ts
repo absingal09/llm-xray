@@ -124,7 +124,7 @@ export function mount(el: HTMLElement): () => void {
     chartCleanups.push(lineChart(c2, {
       series: [{ name: "Repetition", color: "#e76624", points: pts.map((p) => ({ x: p.alpha, y: p.repetition_mean * 100 })) }],
       xDomain: xd, yDomain: [0, 100], yTicks: [0, 25, 50, 75, 100], yFmt: (v) => v + "%", xTitle: "α (steering strength)",
-      regions, regionLabel: "breakdown", marker, hline: { y: BREAKDOWN * 100, label: "40% = breakdown" },
+      regions, regionLabel: "breakdown", regionLabelBottom: true, marker, hline: { y: BREAKDOWN * 100, label: "40% = breakdown" },
       tip: (x, h) => { const p = pts.find((q) => q.alpha === x)!; void h;
         return `<b>α = ${fmtAlpha(x)}</b><br>repetition ${(p.repetition_mean * 100).toFixed(0)}% of 3-grams${p.repetition_mean > BREAKDOWN ? " · breakdown" : ""}<br>sentiment ${p.sentiment_mean >= 0 ? "+" : "−"}${Math.abs(p.sentiment_mean).toFixed(2)}<br><span class="faint">mean of ${n} samples</span>`; },
     }));
@@ -146,7 +146,7 @@ export function mount(el: HTMLElement): () => void {
       return;
     }
     const detail = e instanceof ApiRequestError ? e.message : e instanceof Error ? e.message : String(e);
-    const down = !(e instanceof ApiRequestError);
+    const down = !(e instanceof ApiRequestError) || /^HTTP 5\d\d$/.test(e.body.error);
     box.innerHTML = `<div class="error">${down ? "Could not reach the API. Is the backend running?" : "The request failed."}<code>${esc(detail)}</code></div>`;
   }
 
