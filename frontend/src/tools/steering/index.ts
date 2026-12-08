@@ -9,7 +9,8 @@ import { fmtAlpha, lineChart, regionsAbove } from "./charts";
 const PRESETS: [string, string][] = [["Love", "Hate"], ["Happy", "Sad"], ["Calm", "Angry"]];
 const SWEEP_ALPHAS = [-8, -6, -4, -3, -2, -1.5, -1, -0.5, -0.25, 0, 0.25, 0.5, 1, 1.5, 2, 3, 4, 6, 8];
 const X_TICKS = [-8, -4, -2, -1, -0.5, 0, 0.5, 1, 2, 4, 8];
-const BREAKDOWN = 0.4;
+const BREAKDOWN = 0.4; // repetition share
+const NLL_MARGIN = 2.0; // nats above the unsteered baseline = token soup (same rule as E3)
 const SWEEP_SAMPLES = 3;
 const SWEEP_TOKENS = 30;
 
@@ -48,10 +49,10 @@ export function mount(el: HTMLElement): () => void {
     </div>
     <div class="grid-2" style="margin-top:16px">
       <div class="card"><div class="card-head"><h2>Sentiment vs strength</h2><span class="meta" id="st-meta1">run a sweep</span></div><div id="st-c1"></div></div>
-      <div class="card"><div class="card-head"><h2>Text quality vs strength</h2><span class="meta" id="st-meta2">repeated 3-grams, %</span></div><div id="st-c2"></div></div>
+      <div class="card"><div class="card-head"><h2>Fluency vs strength</h2><span class="meta" id="st-meta2">NLL under the unsteered model</span></div><div id="st-c2"></div></div>
     </div>
-    <div class="legend" style="margin-top:12px"><span><i class="swatch" style="background:rgba(220,60,61,.35)"></i>breakdown: mean repetition &gt; 40%</span>
-      <span><i class="swatch" style="background:var(--s1)"></i>sentiment (mean ± 1 sd)</span><span><i class="swatch" style="background:var(--s2)"></i>repetition</span></div>
+    <div class="legend" style="margin-top:12px"><span><i class="swatch" style="background:rgba(220,60,61,.35)"></i>breakdown: NLL &gt; baseline + 2 nats or repetition &gt; 40%</span>
+      <span><i class="swatch" style="background:var(--s1)"></i>sentiment (mean ± 1 sd)</span><span><i class="swatch" style="background:var(--s2)"></i>fluency (NLL, lower = more natural)</span></div>
   </div></div>`;
 
   const $ = <T extends HTMLElement>(id: string) => el.querySelector<T>("#" + id)!;
@@ -80,21 +81,24 @@ export function mount(el: HTMLElement): () => void {
   $("st-normal").innerHTML = emptyGen("Type a prompt and press Generate both.");
   $("st-steered").innerHTML = emptyGen("The steered continuation appears here, next to the unsteered one.");
 
-  function card(prompt: string, g: Generation, steered: boolean): string {
+  function card(prompt: string, g: Generation, steered: boolean, base?: Generation): string {
     const s = Math.max(-1, Math.min(1, g.sentiment)), pct = ((s + 1) / 2) * 100;
-    const broken = g.repetition > BREAKDOWN;
+    const soup = g.nll != null && base?.nll != null && g.nll > base.nll + NLL_MARGIN;
+    const broken = g.repetition > BREAKDOWN || soup;
+    const why = soup ? `Fluency NLL ${g.nll!.toFixed(2)} vs ${base!.nll!.toFixed(2)} unsteered (more than +2 nats): the text is no longer natural language, so its sentiment score is not meaningful.`
+      : "More than 40% of 3-grams are repeats";
     return `<div class="gen"><span class="prompt">${esc(prompt)}</span><span class="new">${esc(g.text)}</span></div>
       <div class="score">Sentiment <div class="meter" title="${s.toFixed(2)}"><i style="left:${pct}%"></i></div>
         <b class="mono" style="color:${diverging(s)}">${s >= 0 ? "+" : "−"}${Math.abs(s).toFixed(2)}</b>
-        ${steered && broken ? `<span class="chip warn" title="More than 40% of 3-grams are repeats">breakdown</span>` : ""}
-        <span style="margin-left:auto" class="faint">repetition ${(g.repetition * 100).toFixed(0)}%</span></div>`;
+        ${steered && broken ? `<span class="chip warn" title="${esc(why)}">breakdown</span>` : ""}
+        <span style="margin-left:auto" class="faint">${g.nll != null ? `NLL ${g.nll.toFixed(2)} · ` : ""}repetition ${(g.repetition * 100).toFixed(0)}%</span></div>`;
   }
 
   function drawGen() {
     if (!gen) return;
     const r = gen.res;
     $("st-normal").innerHTML = card(gen.prompt, r.normal, false);
-    $("st-steered").innerHTML = card(gen.prompt, r.steered, true);
+    $("st-steered").innerHTML = card(gen.prompt, r.steered, true, r.normal);
     $("st-steer-chip").textContent = `${posIn.dataset.used} − ${negIn.dataset.used} · L${r.layer} · α = ${fmtAlpha(r.alpha)} · ‖v‖ = ${r.vector_norm.toFixed(1)}`;
   }
 
@@ -109,10 +113,26 @@ export function mount(el: HTMLElement): () => void {
     }
     const pts: SweepPoint[] = [...sweep.res.points].sort((a, b) => a.alpha - b.alpha);
     const xd: [number, number] = [pts[0].alpha, pts[pts.length - 1].alpha];
-    const regions = regionsAbove(pts.map((p) => ({ x: p.alpha, y: p.repetition_mean })), BREAKDOWN, xd);
+    const base = pts.find((p) => p.alpha === 0)?.nll_mean ?? null;
+    const hasNll = base != null && pts.every((p) => p.nll_mean != null);
+    const broken = (p: SweepPoint) => p.repetition_mean > BREAKDOWN || (hasNll && p.nll_mean! > base! + NLL_MARGIN);
+    const regions = regionsAbove(pts.map((p) => ({ x: p.alpha, y: broken(p) ? 1 : 0 })), 0.5, xd);
     const marker = { x: alpha(), label: `α = ${fmtAlpha(alpha())}` };
     const n = sweep.n;
     $("st-meta1").textContent = `mean of ${n} samples · ±1 sd · layer L${sweep.res.layer}`;
+    if (hasNll) {
+      const top = Math.max(8, Math.ceil(Math.max(...pts.map((p) => p.nll_mean!)) + 0.5));
+      $("st-meta2").textContent = `NLL under the unsteered model, nats/token · mean of ${n} samples`;
+      chartCleanups.push(lineChart(c2, {
+        series: [{ name: "Fluency (NLL)", color: "#e76624", points: pts.map((p) => ({ x: p.alpha, y: p.nll_mean! })) }],
+        xDomain: xd, yDomain: [0, top], yTicks: [0, 2, 4, 6, 8].filter((v) => v <= top), yFmt: (v) => String(v),
+        xTitle: "α (steering strength, symlog axis)", xScale: "symlog", xTicks: X_TICKS,
+        regions, regionLabel: "breakdown", regionLabelBottom: true, marker, hline: { y: base! + NLL_MARGIN, label: "baseline + 2 = breakdown" },
+        tip: (x, h) => { const p = pts.find((q) => q.alpha === x)!; void h;
+          return `<b>α = ${fmtAlpha(x)}</b><br>NLL ${p.nll_mean!.toFixed(2)} nats/token (baseline ${base!.toFixed(2)})${broken(p) ? " · breakdown" : ""}<br>repetition ${(p.repetition_mean * 100).toFixed(0)}% of 3-grams<br><span class="faint">mean of ${n} samples</span>`; },
+      }));
+      return;
+    }
     $("st-meta2").textContent = `repeated 3-grams, % · mean of ${n} samples`;
     chartCleanups.push(lineChart(c1, {
       series: [{ name: "Sentiment", color: "#338ced",
@@ -120,14 +140,14 @@ export function mount(el: HTMLElement): () => void {
       xDomain: xd, yDomain: [-1, 1], yTicks: [-1, -0.5, 0, 0.5, 1], yFmt: (v) => v.toFixed(1), xTitle: "α (steering strength, symlog axis)", xScale: "symlog", xTicks: X_TICKS,
       regions, regionLabel: "breakdown", marker,
       tip: (x, h) => { const p = pts.find((q) => q.alpha === x)!; void h;
-        return `<b>α = ${fmtAlpha(x)}</b><br>sentiment ${p.sentiment_mean >= 0 ? "+" : "−"}${Math.abs(p.sentiment_mean).toFixed(2)} ± ${p.sentiment_sd.toFixed(2)} (sd)<br>repetition ${(p.repetition_mean * 100).toFixed(0)}%${p.repetition_mean > BREAKDOWN ? " · breakdown" : ""}<br><span class="faint">mean of ${n} samples</span>`; },
+        return `<b>α = ${fmtAlpha(x)}</b><br>sentiment ${p.sentiment_mean >= 0 ? "+" : "−"}${Math.abs(p.sentiment_mean).toFixed(2)} ± ${p.sentiment_sd.toFixed(2)} (sd)<br>repetition ${(p.repetition_mean * 100).toFixed(0)}%${hasNll ? ` · NLL ${p.nll_mean!.toFixed(2)}` : ""}${broken(p) ? " · breakdown" : ""}<br><span class="faint">mean of ${n} samples</span>`; },
     }));
     chartCleanups.push(lineChart(c2, {
       series: [{ name: "Repetition", color: "#e76624", points: pts.map((p) => ({ x: p.alpha, y: p.repetition_mean * 100 })) }],
       xDomain: xd, yDomain: [0, 100], yTicks: [0, 25, 50, 75, 100], yFmt: (v) => v + "%", xTitle: "α (steering strength, symlog axis)", xScale: "symlog", xTicks: X_TICKS,
       regions, regionLabel: "breakdown", regionLabelBottom: true, marker, hline: { y: BREAKDOWN * 100, label: "40% = breakdown" },
       tip: (x, h) => { const p = pts.find((q) => q.alpha === x)!; void h;
-        return `<b>α = ${fmtAlpha(x)}</b><br>repetition ${(p.repetition_mean * 100).toFixed(0)}% of 3-grams${p.repetition_mean > BREAKDOWN ? " · breakdown" : ""}<br>sentiment ${p.sentiment_mean >= 0 ? "+" : "−"}${Math.abs(p.sentiment_mean).toFixed(2)}<br><span class="faint">mean of ${n} samples</span>`; },
+        return `<b>α = ${fmtAlpha(x)}</b><br>repetition ${(p.repetition_mean * 100).toFixed(0)}% of 3-grams${hasNll ? ` · NLL ${p.nll_mean!.toFixed(2)}` : ""}${broken(p) ? " · breakdown" : ""}<br>sentiment ${p.sentiment_mean >= 0 ? "+" : "−"}${Math.abs(p.sentiment_mean).toFixed(2)}<br><span class="faint">mean of ${n} samples</span>`; },
     }));
   }
 
