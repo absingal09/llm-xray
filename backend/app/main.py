@@ -56,4 +56,15 @@ else:
 
 @app.exception_handler(Exception)
 async def unhandled_error(_: Request, exc: Exception):
+    if "out of memory" in str(exc).lower():
+        # 4 GB GPU shared with experiments: free cached blocks and tell the user to retry instead of a bare 500
+        try:
+            import torch
+
+            torch.cuda.empty_cache()
+        except Exception:
+            pass
+        return JSONResponse(status_code=503, content={
+            "error": "GPU is out of memory (another model process is probably running). Close it or retry in a moment.",
+            "detail": f"{type(exc).__name__}"})
     return JSONResponse(status_code=500, content={"error": "internal error", "detail": f"{type(exc).__name__}: {exc}"})

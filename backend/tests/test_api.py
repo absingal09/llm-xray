@@ -243,3 +243,11 @@ def test_batched_sweep_matches_single_generation(client):
         batch = B.generate_batch(m, toks, vec, [0.0, 0.5, -1.5], [3, 4, 5], 6, 12)
         single = [B.generate_ids(m, toks, vec, a, 6, 12, s) for a, s in [(0.0, 3), (0.5, 4), (-1.5, 5)]]
     assert batch == single
+
+
+def test_oom_returns_503():
+    """CUDA OOM must surface as a clear 503, not a bare 500 (shared 4 GB GPU)."""
+    import asyncio
+    from app.main import unhandled_error
+    r = asyncio.run(unhandled_error(None, RuntimeError("CUDA out of memory. Tried to allocate 20 MiB")))
+    assert r.status_code == 503 and b"GPU is out of memory" in r.body
