@@ -1,6 +1,11 @@
 # Install torch first from the CUDA index:
 #   ../.venv/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cu128
-transformer_lens
+# TransformerLens 4.x removed HookedTransformer; we use the 3.x API
+transformer_lens>=3,<4
+# Pinned: newer pandas/pyarrow DLLs are blocked by Windows Smart App Control on this machine
+pandas==2.2.3
+pyarrow==19.0.1
+datasets==3.6.0
 transformers
 sentencepiece
 protobuf

@@ -12,6 +12,7 @@ Browser ── Vite dev server :5173 (TS + D3, hash router) ──/api proxy─�
 - **Stub mode:** `XRAY_STUB=1` makes the same FastAPI app serve deterministic fake data from `backend/app/stub.py` (no torch import). Frontend work runs entirely against the stub.
 - **Frontend:** Vite + TypeScript (strict), D3 v7, no UI framework. Hash routes: `#/`, `#/tokenizer`, `#/attention`, `#/logit-lens`, `#/steering`, `#/findings`. Each page module exports `mount(el: HTMLElement): () => void` (returns cleanup). Styles from `STYLE.md` via `src/styles/tokens.css`.
 - **Experiments:** standalone Python scripts in `experiments/eN_*/run.py`. Each writes `frontend/public/results/eN.json`; the Findings page fetches those files, so findings render without the backend running.
+- **Pinned versions (verified):** torch 2.11.0+cu128, transformer_lens 3.9 (`HookedTransformer` API; 4.x removed it), transformers 5.23, pandas 2.2.3 / pyarrow 19.0.1 / datasets 3.6.0 (newer pandas/pyarrow DLLs are blocked by Windows Smart App Control), Vite 7 on `@rollup/wasm-node` + `esbuild-wasm` (native bundler binaries blocked likewise). Set `PYTHONUTF8=1` when printing Indic text.
 - **Environment:** one shared venv at `llm-xray/.venv` (gitignored) with CUDA torch, created once by Opus before the fan-out. All worktrees use it by absolute path: `"E:/Projects/LLM XRAY/llm-xray/.venv/Scripts/python.exe"`. HF cache is the user-level default (`~/.cache/huggingface`). Each worktree runs its own `npm install` in `frontend/`.
 
 ## 2. API contract (all JSON, prefix `/api`)
