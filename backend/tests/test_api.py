@@ -230,3 +230,16 @@ def test_steering_nll_flags_gibberish(client):
     assert calm["normal"]["nll"] is not None and calm["steered"]["nll"] == calm["normal"]["nll"]
     # strong steering produces text the unsteered model finds far less likely
     assert wild["steered"]["nll"] > wild["normal"]["nll"] + 2.0, (wild["steered"], wild["normal"])
+
+
+def test_batched_sweep_matches_single_generation(client):
+    """generate_batch row i must equal generate_ids with the same alpha and seed (rows are independent)."""
+    from app import model as M
+    from app.services import steering as B
+    m = M.get_model()
+    toks = m.to_tokens("I think my neighbour is")
+    vec = B.steering_vector(m, "Love", "Hate", 6)
+    with M.LOCK:
+        batch = B.generate_batch(m, toks, vec, [0.0, 0.5, -1.5], [3, 4, 5], 6, 12)
+        single = [B.generate_ids(m, toks, vec, a, 6, 12, s) for a, s in [(0.0, 3), (0.5, 4), (-1.5, 5)]]
+    assert batch == single

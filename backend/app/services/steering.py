@@ -68,6 +68,36 @@ def generate_ids(model, prompt_toks: torch.Tensor, vec: torch.Tensor | None, alp
     return out
 
 
+@torch.inference_mode()
+def generate_batch(model, prompt_toks: torch.Tensor, vec: torch.Tensor, alphas: list[float], seeds: list[int],
+                   layer: int, max_new_tokens: int) -> list[list[int]]:
+    """Same sampling as generate_ids, but all (alpha, seed) rows in ONE batch: row i adds alphas[i]*vec.
+    Each row has its own CPU generator seeded like generate_ids, so row i == generate_ids(..., alphas[i], seeds[i])."""
+    B = len(alphas)
+    toks = prompt_toks.repeat(B, 1)
+    add = torch.tensor(alphas, device=toks.device, dtype=vec.dtype)[:, None, None] * vec  # [B,1,d]
+    hooks = [(f"blocks.{layer}.hook_resid_pre", lambda resid, hook: resid + add)]
+    gens = [torch.Generator().manual_seed(s) for s in seeds]
+    eos = model.tokenizer.eos_token_id
+    out: list[list[int]] = [[] for _ in range(B)]
+    done = [False] * B
+    for _ in range(max_new_tokens):
+        logits = model.run_with_hooks(toks, fwd_hooks=hooks)[:, -1]
+        nxt = []
+        for i in range(B):
+            t = _sample(logits[i], gens[i])
+            nxt.append(t)
+            if not done[i]:
+                if t == eos:
+                    done[i] = True
+                else:
+                    out[i].append(t)
+        if all(done):
+            break
+        toks = torch.cat([toks, torch.tensor(nxt, device=toks.device)[:, None]], dim=1)
+    return out
+
+
 def repetition(ids: list[int]) -> float:
     n = len(ids) - 2
     if n < 1:
@@ -144,9 +174,14 @@ def sweep(req: S.SweepRequest) -> S.SweepResponse:
     toks = _check_prompt(model, req.prompt, req.max_new_tokens)
     vec = steering_vector(model, req.positive, req.negative, req.layer)
     points = []
-    for a in req.alphas:
-        ids_list = [generate_ids(model, toks, vec, a, req.layer, req.max_new_tokens, req.seed + k)
-                    for k in range(req.n_samples)]
+    rows = [(a, req.seed + k) for a in req.alphas for k in range(req.n_samples)]
+    all_ids: list[list[int]] = []
+    for c in range(0, len(rows), 32):  # chunks of 32 rows keep a 4 GB GPU safe
+        chunk = rows[c:c + 32]
+        all_ids += generate_batch(model, toks, vec, [a for a, _ in chunk], [sd for _, sd in chunk],
+                                  req.layer, req.max_new_tokens)
+    for j, a in enumerate(req.alphas):
+        ids_list = all_ids[j * req.n_samples:(j + 1) * req.n_samples]
         sents = sentiment_scores([model.tokenizer.decode(i) for i in ids_list])
         sd = statistics.pstdev(sents) if len(sents) > 1 else 0.0
         points.append(S.SweepPoint(alpha=a, sentiment_mean=round(sum(sents) / len(sents), 4),
