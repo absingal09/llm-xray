@@ -1,0 +1,77 @@
+{
+  "source": "Hand-written parallel sentences (model-written translations by Claude Opus, not a published benchmark). Simple everyday register.",
+  "languages": [
+    {"code": "en", "name": "English"},
+    {"code": "hi", "name": "Hindi"},
+    {"code": "ta", "name": "Tamil"},
+    {"code": "bn", "name": "Bengali"}
+  ],
+  "sets": [
+    {
+      "id": "everyday",
+      "label": "Everyday (12 sentences)",
+      "sentences": [
+        {"id": "everyday-01", "text": {
+          "en": "The weather is very pleasant today, so we are going to the market.",
+          "hi": "आज मौसम बहुत सुहावना है, इसलिए हम बाज़ार जा रहे हैं।",
+          "ta": "இன்று வானிலை மிகவும் இனிமையாக உள்ளது, எனவே நாங்கள் சந்தைக்குச் செல்கிறோம்.",
+          "bn": "আজ আবহাওয়া খুব মনোরম, তাই আমরা বাজারে যাচ্ছি।"}},
+        {"id": "everyday-02", "text": {
+          "en": "My mother cooks rice and lentils every evening.",
+          "hi": "मेरी माँ हर शाम चावल और दाल बनाती है।",
+          "ta": "என் அம்மா தினமும் மாலையில் சாதமும் பருப்பும் சமைக்கிறார்.",
+          "bn": "আমার মা প্রতি সন্ধ্যায় ভাত আর ডাল রান্না করেন।"}},
+        {"id": "everyday-03", "text": {
+          "en": "The train to Chennai leaves at seven in the morning.",
+          "hi": "चेन्नई जाने वाली ट्रेन सुबह सात बजे निकलती है।",
+          "ta": "சென்னைக்குச் செல்லும் ரயில் காலை ஏழு மணிக்குப் புறப்படுகிறது.",
+          "bn": "চেন্নাইগামী ট্রেনটি সকাল সাতটায় ছাড়ে।"}},
+        {"id": "everyday-04", "text": {
+          "en": "Children should drink plenty of water in the summer.",
+          "hi": "गर्मियों में बच्चों को खूब पानी पीना चाहिए।",
+          "ta": "கோடைக்காலத்தில் குழந்தைகள் நிறைய தண்ணீர் குடிக்க வேண்டும்.",
+          "bn": "গ্রীষ্মকালে শিশুদের প্রচুর জল পান করা উচিত।"}},
+        {"id": "everyday-05", "text": {
+          "en": "The doctor said that I need to rest for three days.",
+          "hi": "डॉक्टर ने कहा कि मुझे तीन दिन आराम करना होगा।",
+          "ta": "நான் மூன்று நாட்கள் ஓய்வெடுக்க வேண்டும் என்று மருத்துவர் சொன்னார்.",
+          "bn": "ডাক্তার বললেন যে আমাকে তিন দিন বিশ্রাম নিতে হবে।"}},
+        {"id": "everyday-06", "text": {
+          "en": "She reads a new book from the library every week.",
+          "hi": "वह हर हफ़्ते पुस्तकालय से एक नई किताब पढ़ती है।",
+          "ta": "அவள் ஒவ்வொரு வாரமும் நூலகத்திலிருந்து ஒரு புதிய புத்தகத்தைப் படிக்கிறாள்.",
+          "bn": "সে প্রতি সপ্তাহে গ্রন্থাগার থেকে একটি নতুন বই পড়ে।"}},
+        {"id": "everyday-07", "text": {
+          "en": "The farmers are waiting for the rain to arrive.",
+          "hi": "किसान बारिश आने का इंतज़ार कर रहे हैं।",
+          "ta": "விவசாயிகள் மழை வருவதற்காகக் காத்திருக்கிறார்கள்.",
+          "bn": "কৃষকেরা বৃষ্টি আসার অপেক্ষায় আছেন।"}},
+        {"id": "everyday-08", "text": {
+          "en": "Please switch off the lights before leaving the room.",
+          "hi": "कृपया कमरे से निकलने से पहले बत्तियाँ बंद कर दें।",
+          "ta": "அறையை விட்டு வெளியேறும் முன் தயவுசெய்து விளக்குகளை அணைக்கவும்.",
+          "bn": "ঘর থেকে বের হওয়ার আগে দয়া করে আলো নিভিয়ে দিন।"}},
+        {"id": "everyday-09", "text": {
+          "en": "My brother works as an engineer in a large company.",
+          "hi": "मेरा भाई एक बड़ी कंपनी में इंजीनियर के रूप में काम करता है।",
+          "ta": "என் சகோதரர் ஒரு பெரிய நிறுவனத்தில் பொறியாளராக வேலை செய்கிறார்.",
+          "bn": "আমার ভাই একটি বড় কোম্পানিতে প্রকৌশলী হিসেবে কাজ করেন।"}},
+        {"id": "everyday-10", "text": {
+          "en": "We celebrated the festival with our friends and family.",
+          "hi": "हमने अपने दोस्तों और परिवार के साथ त्योहार मनाया।",
+          "ta": "நாங்கள் எங்கள் நண்பர்களுடனும் குடும்பத்தினருடனும் பண்டிகையைக் கொண்டாடினோம்.",
+          "bn": "আমরা বন্ধু ও পরিবারের সঙ্গে উৎসব উদযাপন করেছি।"}},
+        {"id": "everyday-11", "text": {
+          "en": "The new hospital will open near the river next month.",
+          "hi": "नया अस्पताल अगले महीने नदी के पास खुलेगा।",
+          "ta": "புதிய மருத்துவமனை அடுத்த மாதம் ஆற்றின் அருகே திறக்கப்படும்.",
+          "bn": "নতুন হাসপাতালটি আগামী মাসে নদীর কাছে খুলবে।"}},
+        {"id": "everyday-12", "text": {
+          "en": "Learning a new language takes time and patience.",
+          "hi": "नई भाषा सीखने में समय और धैर्य लगता है।",
+          "ta": "ஒரு புதிய மொழியைக் கற்றுக்கொள்ள நேரமும் பொறுமையும் தேவை.",
+          "bn": "নতুন ভাষা শিখতে সময় ও ধৈর্য লাগে।"}}
+      ]
+    }
+  ]
+}
