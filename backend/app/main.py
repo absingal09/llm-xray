@@ -10,6 +10,7 @@ Owned by the Backend subagent after the fan-out: it adds the real routers in the
 from __future__ import annotations
 
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -18,7 +19,17 @@ from fastapi.responses import JSONResponse
 
 STUB = os.environ.get("XRAY_STUB", "0") == "1"
 
-app = FastAPI(title="LLM X-ray", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    if not STUB:
+        from . import model as M
+
+        M.get_model()  # load GPT-2 small once at startup
+    yield
+
+
+app = FastAPI(title="LLM X-ray", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
@@ -37,8 +48,12 @@ if STUB:
 
     app.include_router(stub_router)
 else:
-    # TODO(Backend): include the real routers here (tokenizer, attention, logit lens, steering, health).
-    # Until then the real server serves the stub so the app is never empty.
-    from .stub import router as stub_router
+    from .routers import attention, health, logit_lens, steering, tokenizer
 
-    app.include_router(stub_router)
+    for r in (health, tokenizer, attention, logit_lens, steering):
+        app.include_router(r.router)
+
+
+@app.exception_handler(Exception)
+async def unhandled_error(_: Request, exc: Exception):
+    return JSONResponse(status_code=500, content={"error": "internal error", "detail": f"{type(exc).__name__}: {exc}"})
