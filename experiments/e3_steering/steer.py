@@ -96,8 +96,19 @@ def sentiment(clf_tok, clf, texts: list[str], batch: int = 64) -> list[float]:
     return out
 
 
+@torch.no_grad()
+def continuation_nll(model, prompt_tokens: torch.Tensor, gen_ids: torch.Tensor) -> list[float]:
+    """Mean per-token NLL (nats) of the generated ids under the UNSTEERED model, conditioned on the prompt.
+    prompt_tokens [B, T] (BOS included), gen_ids [B, N]. One forward pass, no hooks."""
+    full = torch.cat([prompt_tokens, gen_ids], dim=1)
+    T, N = prompt_tokens.shape[1], gen_ids.shape[1]
+    logp = torch.log_softmax(model(full)[:, T - 1:T - 1 + N, :].float(), dim=-1)
+    nll = -logp.gather(-1, gen_ids[..., None])[..., 0]
+    return nll.mean(dim=1).tolist()
+
+
 def generate_many(model, clf_tok, clf, prompts: list[str], seeds: list[int], max_new_tokens: int,
-                  layer: int, alpha: float, vec: torch.Tensor, max_batch: int = 30):
+                  layer: int, alpha: float, vec: torch.Tensor, max_batch: int = 15):
     """All prompt x seed samples for one alpha. Groups prompts of equal token length into batches
     (no padding, so positions are exact). Returns list of dicts in (prompt, seed) order."""
     items = [(pi, s) for pi in range(len(prompts)) for s in seeds]
@@ -106,6 +117,7 @@ def generate_many(model, clf_tok, clf, prompts: list[str], seeds: list[int], max
     for pi, s in items:
         by_len.setdefault(len(toks[pi]), []).append((pi, s))
     gen_ids: dict[tuple[int, int], list[int]] = {}
+    nlls: dict[tuple[int, int], float] = {}
     chunks = [g[i:i + max_batch] for g in by_len.values() for i in range(0, len(g), max_batch)]
     for group in chunks:
         batch = torch.stack([toks[pi] for pi, _ in group])
@@ -113,14 +125,18 @@ def generate_many(model, clf_tok, clf, prompts: list[str], seeds: list[int], max
             try:
                 ids = generate(model, batch, [s for _, s in group], max_new_tokens, layer, alpha, vec)
                 break
-            except torch.OutOfMemoryError:
+            except (torch.OutOfMemoryError, RuntimeError) as e:  # AcceleratorError is a RuntimeError
+                if "out of memory" not in str(e).lower() and "CUBLAS" not in str(e):
+                    raise
                 torch.cuda.empty_cache()
                 time.sleep(3 * (attempt + 1))
         else:
             raise RuntimeError("out of GPU memory after retries")
-        for (pi, s), row in zip(group, ids.tolist()):
+        for (pi, s), row, nl in zip(group, ids.tolist(), continuation_nll(model, batch, ids)):
             gen_ids[(pi, s)] = row
+            nlls[(pi, s)] = nl
     texts = [model.tokenizer.decode(gen_ids[k]) for k in items]
     sents = sentiment(clf_tok, clf, texts)
-    return [{"prompt": prompts[pi], "seed": s, "text": t, "sentiment": se, "repetition": repetition(gen_ids[(pi, s)])}
+    return [{"prompt": prompts[pi], "seed": s, "text": t, "sentiment": se, "repetition": repetition(gen_ids[(pi, s)]),
+             "nll": nlls[(pi, s)]}
             for (pi, s), t, se in zip(items, texts, sents)]

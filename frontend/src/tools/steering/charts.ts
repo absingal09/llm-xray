@@ -18,6 +18,9 @@ export interface LineOpts {
   hline?: { y: number; label: string };
   marker?: { x: number; label: string } | null;
   zeroLine?: boolean;
+  /** "symlog" keeps small |α| readable next to large ones (linear near 0, logarithmic outside) */
+  xScale?: "linear" | "symlog";
+  xTicks?: number[];
   /** html for the tooltip at the nearest x; hits has one entry per series (null if it has no point there) */
   tip: (x: number, hits: (Pt | null)[]) => string;
   height?: number;
@@ -48,7 +51,9 @@ export function regionsAbove(pts: { x: number; y: number }[], thr: number, dom: 
 export function lineChart(host: HTMLElement, o: LineOpts): () => void {
   const H = o.height ?? 250, m = { l: 46, r: 14, t: 20, b: o.xTitle ? 44 : 30 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
-  const x = d3.scaleLinear().domain(o.xDomain).range([m.l, m.l + iw]);
+  const x = o.xScale === "symlog"
+    ? d3.scaleSymlog().constant(0.5).domain(o.xDomain).range([m.l, m.l + iw])
+    : d3.scaleLinear().domain(o.xDomain).range([m.l, m.l + iw]);
   const y = d3.scaleLinear().domain(o.yDomain).range([m.t + ih, m.t]);
   const tip = tooltip();
   host.innerHTML = "";
@@ -67,7 +72,7 @@ export function lineChart(host: HTMLElement, o: LineOpts): () => void {
     svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)).attr("stroke", GRID);
     svg.append("text").attr("x", m.l - 7).attr("y", y(v) + 4).attr("text-anchor", "end").text(o.yFmt(v));
   });
-  const xt = x.ticks(8);
+  const xt = o.xTicks ?? x.ticks(8);
   xt.forEach((v) => svg.append("text").attr("x", x(v)).attr("y", m.t + ih + 16).attr("text-anchor", "middle").text(fmtAlpha(v)));
   if (o.xTitle) svg.append("text").attr("x", m.l + iw / 2).attr("y", H - 6).attr("text-anchor", "middle").text(o.xTitle);
   if (o.zeroLine !== false && o.xDomain[0] < 0 && o.xDomain[1] > 0)
@@ -76,7 +81,7 @@ export function lineChart(host: HTMLElement, o: LineOpts): () => void {
   if (o.hline) {
     svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(o.hline.y)).attr("y2", y(o.hline.y))
       .attr("stroke", AXIS).attr("stroke-dasharray", "3 3");
-    svg.append("text").attr("x", x((o.xDomain[0] + o.xDomain[1]) / 2) + 8).attr("y", y(o.hline.y) - 4).text(o.hline.label);
+    svg.append("text").attr("x", m.l + iw / 2 + 8).attr("y", y(o.hline.y) - 4).text(o.hline.label);
   }
 
   const clampY = (v: number) => Math.max(o.yDomain[0], Math.min(o.yDomain[1], v));

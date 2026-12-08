@@ -7,7 +7,8 @@ import { esc } from "../../lib/tooltip";
 import { fmtAlpha, lineChart, regionsAbove } from "./charts";
 
 const PRESETS: [string, string][] = [["Love", "Hate"], ["Happy", "Sad"], ["Calm", "Angry"]];
-const SWEEP_ALPHAS = [-20, -16, -12, -8, -6, -4, -2, 0, 2, 4, 6, 8, 12, 16, 20];
+const SWEEP_ALPHAS = [-8, -6, -4, -3, -2, -1.5, -1, -0.5, -0.25, 0, 0.25, 0.5, 1, 1.5, 2, 3, 4, 6, 8];
+const X_TICKS = [-8, -4, -2, -1, -0.5, 0, 0.5, 1, 2, 4, 8];
 const BREAKDOWN = 0.4;
 const SWEEP_SAMPLES = 3;
 const SWEEP_TOKENS = 30;
@@ -27,15 +28,15 @@ export function mount(el: HTMLElement): () => void {
         <div class="field"><label for="st-pos">Steer towards (+)</label><input id="st-pos" class="input" value="Love" maxlength="80"></div>
         <div class="field"><label for="st-neg">Steer away from (−)</label><input id="st-neg" class="input" value="Hate" maxlength="80"></div>
         <div class="field"><label for="st-layer">Layer</label><select id="st-layer" class="select">${layerOpts}</select></div>
-        <div class="field"><label for="st-alpha">Strength α <span class="val" id="st-aval">+6.0</span></label>
-          <div class="slider"><input id="st-alpha" type="range" min="-20" max="20" step="0.5" value="6"><div class="zero"></div></div>
-          <div class="scale"><span>−20</span><span>0</span><span>+20</span></div></div>
+        <div class="field"><label for="st-alpha">Strength α <span class="val" id="st-aval">+1.0</span></label>
+          <div class="slider"><input id="st-alpha" type="range" min="-8" max="8" step="0.1" value="1"><div class="zero"></div></div>
+          <div class="scale"><span>−8</span><span>0</span><span>+8</span></div></div>
       </div>
       <div class="presets"><span>Presets</span>${PRESETS.map(([p, n], i) => `<span class="chip" data-preset="${i}">${p} / ${n}</span>`).join("")}</div>
       <div class="toolbar">
         <input id="st-prompt" class="input" value="I think my neighbour is" maxlength="300" aria-label="Prompt">
         <button id="st-gen" class="btn">Generate both</button>
-        <button id="st-sweep" class="btn ghost">Sweep α −20…+20</button>
+        <button id="st-sweep" class="btn ghost">Sweep α −8…+8</button>
         <button id="st-cancel" class="btn ghost" style="display:none">Cancel</button>
       </div>
       <div id="st-progress"></div>
@@ -68,7 +69,7 @@ export function mount(el: HTMLElement): () => void {
   const fmtVal = (a: number) => (a > 0 ? "+" : a < 0 ? "−" : "") + Math.abs(a).toFixed(1);
 
   function syncSlider() {
-    const a = alpha(), p = ((a + 20) / 40) * 100;
+    const a = alpha(), p = ((a + 8) / 16) * 100;
     alphaIn.style.setProperty("--lo", Math.min(50, p) + "%");
     alphaIn.style.setProperty("--hi", Math.max(50, p) + "%");
     $("st-aval").textContent = fmtVal(a);
@@ -116,14 +117,14 @@ export function mount(el: HTMLElement): () => void {
     chartCleanups.push(lineChart(c1, {
       series: [{ name: "Sentiment", color: "#338ced",
         points: pts.map((p) => ({ x: p.alpha, y: p.sentiment_mean, lo: p.sentiment_mean - p.sentiment_sd, hi: p.sentiment_mean + p.sentiment_sd })) }],
-      xDomain: xd, yDomain: [-1, 1], yTicks: [-1, -0.5, 0, 0.5, 1], yFmt: (v) => v.toFixed(1), xTitle: "α (steering strength)",
+      xDomain: xd, yDomain: [-1, 1], yTicks: [-1, -0.5, 0, 0.5, 1], yFmt: (v) => v.toFixed(1), xTitle: "α (steering strength, symlog axis)", xScale: "symlog", xTicks: X_TICKS,
       regions, regionLabel: "breakdown", marker,
       tip: (x, h) => { const p = pts.find((q) => q.alpha === x)!; void h;
         return `<b>α = ${fmtAlpha(x)}</b><br>sentiment ${p.sentiment_mean >= 0 ? "+" : "−"}${Math.abs(p.sentiment_mean).toFixed(2)} ± ${p.sentiment_sd.toFixed(2)} (sd)<br>repetition ${(p.repetition_mean * 100).toFixed(0)}%${p.repetition_mean > BREAKDOWN ? " · breakdown" : ""}<br><span class="faint">mean of ${n} samples</span>`; },
     }));
     chartCleanups.push(lineChart(c2, {
       series: [{ name: "Repetition", color: "#e76624", points: pts.map((p) => ({ x: p.alpha, y: p.repetition_mean * 100 })) }],
-      xDomain: xd, yDomain: [0, 100], yTicks: [0, 25, 50, 75, 100], yFmt: (v) => v + "%", xTitle: "α (steering strength)",
+      xDomain: xd, yDomain: [0, 100], yTicks: [0, 25, 50, 75, 100], yFmt: (v) => v + "%", xTitle: "α (steering strength, symlog axis)", xScale: "symlog", xTicks: X_TICKS,
       regions, regionLabel: "breakdown", regionLabelBottom: true, marker, hline: { y: BREAKDOWN * 100, label: "40% = breakdown" },
       tip: (x, h) => { const p = pts.find((q) => q.alpha === x)!; void h;
         return `<b>α = ${fmtAlpha(x)}</b><br>repetition ${(p.repetition_mean * 100).toFixed(0)}% of 3-grams${p.repetition_mean > BREAKDOWN ? " · breakdown" : ""}<br>sentiment ${p.sentiment_mean >= 0 ? "+" : "−"}${Math.abs(p.sentiment_mean).toFixed(2)}<br><span class="faint">mean of ${n} samples</span>`; },
@@ -134,7 +135,7 @@ export function mount(el: HTMLElement): () => void {
     const busy = msg !== null;
     genBtn.disabled = sweepBtn.disabled = busy;
     genBtn.textContent = busy && msg!.startsWith("Generating") ? "Running…" : "Generate both";
-    sweepBtn.textContent = busy && msg!.startsWith("Sweeping") ? "Running…" : "Sweep α −20…+20";
+    sweepBtn.textContent = busy && msg!.startsWith("Sweeping") ? "Running…" : "Sweep α −8…+8";
     cancelBtn.style.display = busy ? "" : "none";
     $("st-progress").innerHTML = busy ? `<div class="progress"><div class="bar"><i></i></div><span>${esc(msg!)}</span></div>` : "";
   }

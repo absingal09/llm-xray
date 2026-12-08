@@ -11,5 +11,10 @@
 - Calibration (‖v‖ vs ‖resid_pre[6]‖) is stored in `data.calibration` of `e3.json`.
 
 ## Requests
-- None required. Optional: `tokens.css` has no `.chip.warn`; the steering page defines it locally (`steering.css`).
+- backend: add optional `nll` to Generation and SweepPoint (mean per-token NLL of the continuation under the unsteered GPT-2, as in E3's fluency metric), so the lab can flag gibberish the same way E3 does. Until then the lab's breakdown chip uses repetition only.
+- Optional: `tokens.css` has no `.chip.warn`; the steering page defines it locally (`steering.css`).
 - The Findings page frame could pass nothing else to `renderChart`; E3's chart imports `lineChart` from `tools/steering/charts.ts` (same branch, no action needed).
+
+## E3 fluency metric
+- `steer.continuation_nll` is a pure function: one unhooked forward pass over prompt+continuation, mean NLL of the generated ids. A sample is broken if repetition > 0.4 or NLL > baseline (α=0) mean NLL + 2 nats.
+- Sample-level cache lives in `%TEMP%/xray_e3_cache_v2.json`, never in the repo.
