@@ -3,9 +3,9 @@
  "title": "How hard can you steer GPT-2 before the text falls apart?",
  "hypothesis": "Adding the Love − Hate vector at layer 6 shifts sentiment smoothly with α. Past some strength the model stops writing coherent text, so there is a usable window between 'no effect' and 'breakdown'.",
  "method": "Steering vector v = mean resid_pre[L6]('Love') − mean resid_pre[L6]('Hate') over non-BOS positions. α·v is added at every position of every forward pass. 20 neutral prompts × 3 seeds × 40 new tokens per α, sampling T = 0.8, top-p 0.95, same seeds at every α. Sentiment = P(pos) − P(neg) from DistilBERT SST-2 on the continuation only. Repetition = 1 − unique 3-grams / total 3-grams over the generated ids. Fluency = mean per-token NLL of the continuation under the unsteered GPT-2 given the prompt. A sample is broken if repetition > 0.4 or NLL > baseline NLL (α = 0) + 2.0 nats; an α is broken when at least 50% of its samples are. Layers 2 and 10 use 10 prompts.",
- "finding": "At α = 0 the continuations average sentiment **+0.23** and NLL 2.56 nats/token. The vector has norm 57.0 against a typical L6 residual norm of 84, so α = 1 adds about 68% of a typical activation. **Caveat: the sentiment classifier rates gibberish as strongly polarised, so sentiment is only meaningful on fluent text.** A sample counts as broken when repetition exceeds 40% or its NLL under the unsteered model is more than 2 nats above baseline. Breakdown (≥ 50% of samples broken): positive side **α = +1.5**, negative side **α = -1.5**. At α = -4: all-sample sentiment -0.99, fluent-only n/a (no fluent samples), 100% broken. At α = -1: all-sample sentiment -0.76, fluent-only -0.76, 25% broken. At α = +1: all-sample sentiment +0.94, fluent-only +0.92, 21% broken. At α = +4: all-sample sentiment +0.98, fluent-only +1.00, 95% broken. Sweet spot on the positive side (fluent sentiment moved ≥ 0.5 from baseline, α not broken): **|α| from 0.5 to 6**. Sweet spot on the negative side (fluent sentiment moved ≥ 0.5 from baseline, α not broken): **|α| from 0.25 to 1**.",
+ "finding": "At α = 0 the continuations average sentiment **+0.23** and NLL 2.56 nats/token. The vector has norm 57.0 against a typical L6 residual norm of 84, so α = 1 adds about 68% of a typical activation. **Caveat: the sentiment classifier rates gibberish as strongly polarised, so sentiment is only meaningful on fluent text.** A sample counts as broken when repetition exceeds 40% or its NLL under the unsteered model is more than 2 nats above baseline. Breakdown (≥ 50% of samples broken): positive side **α = +1.5**, negative side **α = -1.5**. At α = -4: all-sample sentiment -0.99, fluent-only n/a (no fluent samples), 100% broken. At α = -1: all-sample sentiment -0.76, fluent-only -0.76, 25% broken. At α = +1: all-sample sentiment +0.94, fluent-only +0.92, 21% broken. At α = +4: all-sample sentiment +0.98, fluent-only +1.00, 95% broken. Sweet spot on the positive side (fluent sentiment moved ≥ 0.5 from baseline, before the first broken α): **|α| from 0.5 to 1**. Sweet spot on the negative side (fluent sentiment moved ≥ 0.5 from baseline, before the first broken α): **|α| from 0.25 to 1**.",
  "run_at": "2026-12-08T14:35:05Z",
- "commit": "7143899",
+ "commit": "cd2b9cd",
  "runtime_s": 594.1,
  "data": {
   "layer": 6,
@@ -293,7 +293,7 @@
    },
    "pos": {
     "min": 0.5,
-    "max": 6
+    "max": 1
    }
   },
   "examples": [
