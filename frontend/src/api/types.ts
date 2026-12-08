@@ -42,16 +42,18 @@ export interface InductionResponse { scores: number[][]; threshold: number; indu
 export interface LogitLensRequest { prompt: string; top_k?: number; track_token?: string | null }
 export interface TokenProb { token: string; id: number; prob: number }
 export interface TrackedToken { token: string; id: number; probs: number[][]; warning?: string | null }
-/** layers: 13 labels "embed","L0".."L11" ("Lk" = after block k). top[row][pos][k]. */
+/** track: when track_token is null the backend tracks the final layer's top-1 at the last position.
+ * layers: 13 labels "embed","L0".."L11" ("Lk" = after block k). top[row][pos][k]. */
 export interface LogitLensResponse { tokens: string[]; layers: string[]; top: TokenProb[][][]; track?: TrackedToken | null }
 
 // ---------- steering ----------
 export interface SteeringRequest { prompt: string; positive: string; negative: string; layer: number; alpha: number; max_new_tokens?: number; seed?: number }
-export interface Generation { text: string; sentiment: number; repetition: number }
+/** nll: mean per-token NLL (nats) of the continuation under the unsteered model — fluency; breakdown if > normal.nll + 2. */
+export interface Generation { text: string; sentiment: number; repetition: number; nll?: number | null }
 export interface SteeringResponse { layer: number; alpha: number; vector_norm: number; normal: Generation; steered: Generation }
 
 export interface SweepRequest { prompt: string; positive: string; negative: string; layer: number; alphas: number[]; n_samples?: number; max_new_tokens?: number; seed?: number }
-export interface SweepPoint { alpha: number; sentiment_mean: number; sentiment_sd: number; repetition_mean: number }
+export interface SweepPoint { alpha: number; sentiment_mean: number; sentiment_sd: number; repetition_mean: number; nll_mean?: number | null }
 export interface SweepResponse { layer: number; points: SweepPoint[] }
 
 // ---------- experiment results (static /results/eN.json) ----------

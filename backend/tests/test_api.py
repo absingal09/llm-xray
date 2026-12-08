@@ -210,3 +210,23 @@ def test_repetition_metric():
     assert repetition([1, 2]) == 0.0
     assert repetition([1, 2, 3, 4]) == 0.0
     assert math.isclose(repetition([1, 1, 1, 1, 1]), 1 - 1 / 3)
+
+
+# ---- added at merge (Phase 3) ----
+def test_logit_lens_default_track(client):
+    r = client.post("/api/logit-lens", json={"prompt": "Paris is the capital of", "top_k": 3})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["track"] is not None
+    assert d["track"]["id"] == d["top"][-1][-1][0]["id"]  # final-layer top-1 at the last position
+    assert len(d["track"]["probs"]) == 13
+
+
+def test_steering_nll_flags_gibberish(client):
+    base = {"prompt": "I think my neighbour is", "positive": "Love", "negative": "Hate", "layer": 6,
+            "max_new_tokens": 30, "seed": 1}
+    calm = client.post("/api/steering/generate", json={**base, "alpha": 0.0}).json()
+    wild = client.post("/api/steering/generate", json={**base, "alpha": -8.0}).json()
+    assert calm["normal"]["nll"] is not None and calm["steered"]["nll"] == calm["normal"]["nll"]
+    # strong steering produces text the unsteered model finds far less likely
+    assert wild["steered"]["nll"] > wild["normal"]["nll"] + 2.0, (wild["steered"], wild["normal"])

@@ -76,6 +76,18 @@ def repetition(ids: list[int]) -> float:
     return 1.0 - len(set(grams)) / len(grams)
 
 
+@torch.inference_mode()
+def continuation_nll(model, prompt_toks: torch.Tensor, ids: list[int]) -> float:
+    """Mean per-token NLL (nats) of `ids` given the prompt under the UNSTEERED model (fluency)."""
+    if not ids:
+        return 0.0
+    full = torch.cat([prompt_toks, torch.tensor([ids], device=prompt_toks.device)], dim=1)
+    logp = torch.log_softmax(model(full)[0, :-1].float(), dim=-1)
+    n = prompt_toks.shape[1]
+    tgt = full[0, n:]
+    return float(-logp[n - 1:, :].gather(1, tgt[:, None]).mean())
+
+
 def sentiment_scores(texts: list[str]) -> list[float]:
     """P(positive) - P(negative) per text; empty text -> 0.0."""
     pipe = M.get_sentiment()
@@ -109,7 +121,8 @@ def steer_generate(model, prompt: str, positive: str, negative: str, layer: int,
     steered_ids = generate_ids(model, toks, vec, alpha, layer, max_new_tokens, seed)
     texts = [model.tokenizer.decode(normal_ids), model.tokenizer.decode(steered_ids)]
     sents = sentiment_scores(texts)
-    mk = lambda ids, t, s: {"text": t, "sentiment": round(s, 4), "repetition": round(repetition(ids), 4), "ids": ids}
+    mk = lambda ids, t, s: {"text": t, "sentiment": round(s, 4), "repetition": round(repetition(ids), 4),
+                            "nll": round(continuation_nll(model, toks, ids), 4), "ids": ids}
     return {"layer": layer, "alpha": alpha, "vector_norm": round(float(vec.norm()), 4),
             "normal": mk(normal_ids, texts[0], sents[0]), "steered": mk(steered_ids, texts[1], sents[1])}
 
@@ -118,7 +131,7 @@ def generate(req: S.SteeringRequest) -> S.SteeringResponse:
     model = M.get_model()
     r = steer_generate(model, req.prompt, req.positive, req.negative, req.layer, req.alpha,
                        req.max_new_tokens, req.seed)
-    g = lambda d: S.Generation(text=d["text"], sentiment=d["sentiment"], repetition=d["repetition"])
+    g = lambda d: S.Generation(text=d["text"], sentiment=d["sentiment"], repetition=d["repetition"], nll=d["nll"])
     return S.SteeringResponse(layer=r["layer"], alpha=r["alpha"], vector_norm=r["vector_norm"],
                               normal=g(r["normal"]), steered=g(r["steered"]))
 
@@ -138,5 +151,6 @@ def sweep(req: S.SweepRequest) -> S.SweepResponse:
         sd = statistics.pstdev(sents) if len(sents) > 1 else 0.0
         points.append(S.SweepPoint(alpha=a, sentiment_mean=round(sum(sents) / len(sents), 4),
                                    sentiment_sd=round(sd, 4),
-                                   repetition_mean=round(sum(repetition(i) for i in ids_list) / len(ids_list), 4)))
+                                   repetition_mean=round(sum(repetition(i) for i in ids_list) / len(ids_list), 4),
+                                   nll_mean=round(sum(continuation_nll(model, toks, i) for i in ids_list) / len(ids_list), 4)))
     return S.SweepResponse(layer=req.layer, points=points)

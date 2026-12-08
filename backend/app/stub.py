@@ -219,12 +219,12 @@ def steering(req: S.SteeringRequest):
     steered_text = _LOOP if abs(req.alpha) > 12 else (_POS if req.alpha > 0 else _NEG)
     return S.SteeringResponse(
         layer=req.layer, alpha=req.alpha, vector_norm=12.34,
-        normal=S.Generation(text=_NEG, sentiment=-0.56, repetition=0.03),
-        steered=S.Generation(text=steered_text, sentiment=_sent(req.alpha), repetition=_rep(req.alpha)),
+        normal=S.Generation(text=_NEG, sentiment=-0.56, repetition=0.03, nll=3.4),
+        steered=S.Generation(text=steered_text, sentiment=_sent(req.alpha), repetition=_rep(req.alpha), nll=_r(3.4 + abs(req.alpha) * 0.6)),
     )
 
 
 @router.post("/steering/sweep", response_model=S.SweepResponse)
 def sweep(req: S.SweepRequest):
-    pts = [S.SweepPoint(alpha=a, sentiment_mean=_sent(a), sentiment_sd=0.15, repetition_mean=_rep(a)) for a in req.alphas]
+    pts = [S.SweepPoint(alpha=a, sentiment_mean=_sent(a), sentiment_sd=0.15, repetition_mean=_rep(a), nll_mean=_r(3.4 + abs(a) * 0.6)) for a in req.alphas]
     return S.SweepResponse(layer=req.layer, points=pts)

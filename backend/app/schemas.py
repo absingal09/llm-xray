@@ -188,6 +188,9 @@ class Generation(BaseModel):
     text: str
     sentiment: float
     repetition: float
+    # mean per-token NLL (nats) of the continuation under the UNSTEERED model, given the prompt.
+    # Fluency check: gibberish scores high even when repetition is low. Added at merge (Phase 3).
+    nll: Optional[float] = None
 
 
 class SteeringResponse(BaseModel):
@@ -214,6 +217,7 @@ class SweepPoint(BaseModel):
     sentiment_mean: float
     sentiment_sd: float
     repetition_mean: float
+    nll_mean: Optional[float] = None
 
 
 class SweepResponse(BaseModel):

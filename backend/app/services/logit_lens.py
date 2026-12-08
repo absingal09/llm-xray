@@ -37,7 +37,11 @@ def logit_lens(req: S.LogitLensRequest) -> S.LogitLensResponse:
     top = [[[S.TokenProb(token=s(i), id=i, prob=round(p, 4)) for p, i in zip(pp, ii)]
             for pp, ii in zip(row_p, row_i)] for row_p, row_i in zip(top_p, top_i)]
     track = None
-    if req.track_token:
+    if not req.track_token:
+        # default: final-layer top-1 at the last position (saves the client a second request)
+        tid = top_i[-1][-1][0]
+        track = S.TrackedToken(token=s(tid), id=tid, probs=probs[:, :, tid].round(decimals=4).cpu().tolist())
+    else:
         tt = model.to_tokens(req.track_token, prepend_bos=False)[0].tolist()
         if tt:
             tid = tt[0]
