@@ -1,0 +1,256 @@
+{
+ "id": "e1",
+ "title": "How much more do Indian languages cost?",
+ "hypothesis": "Byte-level BPE trained mostly on English text spends several times more tokens on Hindi, Tamil and Bengali than on English; a multilingual tokenizer narrows the gap and an Indic-focused one closes most of it.",
+ "method": "12 parallel sentences (en, hi, ta, bn) from data/sentences.json, translations written by Claude (model-written, not a published benchmark, so treat the numbers as indicative) through the GPT-2, Qwen2.5 and Sarvam-1 tokenizers (transformers AutoTokenizer, no special tokens). Metrics: tokens per whitespace-separated word, ratio of total tokens to English total for the same tokenizer, and the share of GPT-2 tokens that are only part of a character (invalid UTF-8 on their own). As a larger check, the same metrics on 1012 sentences of FLORES-200 devtest (English plus Hindi, Tamil, Bengali; ungated mirror google/IndicGenBench_flores_in). FLORES+ and IN22 are gated and were not used.",
+ "finding": "On the 12 hand-written sentences, GPT-2 needs **Hindi 6.5×, Tamil 16.0×, Bengali 8.2×** as many tokens as English. Qwen2.5 needs Hindi 3.9×, Tamil 6.4×, Bengali 4.4×; Sarvam-1 needs Hindi 1.1×, Tamil 1.2×, Bengali 1.1×. 96% of GPT-2's Tamil tokens, 95% of its Hindi tokens and 92% of its Bengali tokens are raw byte fragments of a character (English: 0%). On 1012 FLORES-200 devtest sentences GPT-2 gives Hindi 7.4×, Tamil 15.5×, Bengali 9.6×, Qwen2.5 Hindi 4.4×, Tamil 6.1×, Bengali 5.0× and Sarvam-1 Hindi 1.1×, Tamil 1.2×, Bengali 1.3×. The hypothesis holds for GPT-2 (average Indic premium 10.2×) and for Sarvam-1 (1.1×, the gap is nearly closed), but only partly for Qwen2.5: its multilingual vocabulary cuts the premium to 4.9× on average, which is still a large gap, not most of the way to parity.",
+ "run_at": "2026-12-08T12:08:23Z",
+ "commit": "4de54ee",
+ "runtime_s": 16.9,
+ "data": {
+  "tokenizers": [
+   {
+    "id": "gpt2",
+    "label": "GPT-2"
+   },
+   {
+    "id": "qwen2.5",
+    "label": "Qwen2.5"
+   },
+   {
+    "id": "sarvam-1",
+    "label": "Sarvam-1"
+   }
+  ],
+  "languages": [
+   {
+    "code": "en",
+    "name": "English"
+   },
+   {
+    "code": "hi",
+    "name": "Hindi"
+   },
+   {
+    "code": "ta",
+    "name": "Tamil"
+   },
+   {
+    "code": "bn",
+    "name": "Bengali"
+   }
+  ],
+  "n_sentences": 12,
+  "rows": [
+   {
+    "language": "en",
+    "tokenizer_id": "gpt2",
+    "n_tokens": 130,
+    "n_words": 116,
+    "tokens_per_word": 1.1207,
+    "ratio_vs_en": 1.0
+   },
+   {
+    "language": "hi",
+    "tokenizer_id": "gpt2",
+    "n_tokens": 841,
+    "n_words": 114,
+    "tokens_per_word": 7.3772,
+    "ratio_vs_en": 6.4692
+   },
+   {
+    "language": "ta",
+    "tokenizer_id": "gpt2",
+    "n_tokens": 2083,
+    "n_words": 84,
+    "tokens_per_word": 24.7976,
+    "ratio_vs_en": 16.0231
+   },
+   {
+    "language": "bn",
+    "tokenizer_id": "gpt2",
+    "n_tokens": 1068,
+    "n_words": 93,
+    "tokens_per_word": 11.4839,
+    "ratio_vs_en": 8.2154
+   },
+   {
+    "language": "en",
+    "tokenizer_id": "qwen2.5",
+    "n_tokens": 130,
+    "n_words": 116,
+    "tokens_per_word": 1.1207,
+    "ratio_vs_en": 1.0
+   },
+   {
+    "language": "hi",
+    "tokenizer_id": "qwen2.5",
+    "n_tokens": 510,
+    "n_words": 114,
+    "tokens_per_word": 4.4737,
+    "ratio_vs_en": 3.9231
+   },
+   {
+    "language": "ta",
+    "tokenizer_id": "qwen2.5",
+    "n_tokens": 837,
+    "n_words": 84,
+    "tokens_per_word": 9.9643,
+    "ratio_vs_en": 6.4385
+   },
+   {
+    "language": "bn",
+    "tokenizer_id": "qwen2.5",
+    "n_tokens": 566,
+    "n_words": 93,
+    "tokens_per_word": 6.086,
+    "ratio_vs_en": 4.3538
+   },
+   {
+    "language": "en",
+    "tokenizer_id": "sarvam-1",
+    "n_tokens": 137,
+    "n_words": 116,
+    "tokens_per_word": 1.181,
+    "ratio_vs_en": 1.0
+   },
+   {
+    "language": "hi",
+    "tokenizer_id": "sarvam-1",
+    "n_tokens": 147,
+    "n_words": 114,
+    "tokens_per_word": 1.2895,
+    "ratio_vs_en": 1.073
+   },
+   {
+    "language": "ta",
+    "tokenizer_id": "sarvam-1",
+    "n_tokens": 161,
+    "n_words": 84,
+    "tokens_per_word": 1.9167,
+    "ratio_vs_en": 1.1752
+   },
+   {
+    "language": "bn",
+    "tokenizer_id": "sarvam-1",
+    "n_tokens": 149,
+    "n_words": 93,
+    "tokens_per_word": 1.6022,
+    "ratio_vs_en": 1.0876
+   }
+  ],
+  "byte_fallback_share": {
+   "en": 0.0,
+   "hi": 0.9465,
+   "ta": 0.9592,
+   "bn": 0.9232
+  },
+  "flores": {
+   "n_sentences": 1012,
+   "rows": [
+    {
+     "language": "en",
+     "tokenizer_id": "gpt2",
+     "n_tokens": 27044,
+     "n_words": 21901,
+     "tokens_per_word": 1.2348,
+     "ratio_vs_en": 1.0
+    },
+    {
+     "language": "hi",
+     "tokenizer_id": "gpt2",
+     "n_tokens": 200467,
+     "n_words": 25643,
+     "tokens_per_word": 7.8176,
+     "ratio_vs_en": 7.4126
+    },
+    {
+     "language": "ta",
+     "tokenizer_id": "gpt2",
+     "n_tokens": 420177,
+     "n_words": 16775,
+     "tokens_per_word": 25.0478,
+     "ratio_vs_en": 15.5368
+    },
+    {
+     "language": "bn",
+     "tokenizer_id": "gpt2",
+     "n_tokens": 258446,
+     "n_words": 19506,
+     "tokens_per_word": 13.2496,
+     "ratio_vs_en": 9.5565
+    },
+    {
+     "language": "en",
+     "tokenizer_id": "qwen2.5",
+     "n_tokens": 27621,
+     "n_words": 21901,
+     "tokens_per_word": 1.2612,
+     "ratio_vs_en": 1.0
+    },
+    {
+     "language": "hi",
+     "tokenizer_id": "qwen2.5",
+     "n_tokens": 121957,
+     "n_words": 25643,
+     "tokens_per_word": 4.756,
+     "ratio_vs_en": 4.4154
+    },
+    {
+     "language": "ta",
+     "tokenizer_id": "qwen2.5",
+     "n_tokens": 168828,
+     "n_words": 16775,
+     "tokens_per_word": 10.0643,
+     "ratio_vs_en": 6.1123
+    },
+    {
+     "language": "bn",
+     "tokenizer_id": "qwen2.5",
+     "n_tokens": 138814,
+     "n_words": 19506,
+     "tokens_per_word": 7.1165,
+     "ratio_vs_en": 5.0257
+    },
+    {
+     "language": "en",
+     "tokenizer_id": "sarvam-1",
+     "n_tokens": 31422,
+     "n_words": 21901,
+     "tokens_per_word": 1.4347,
+     "ratio_vs_en": 1.0
+    },
+    {
+     "language": "hi",
+     "tokenizer_id": "sarvam-1",
+     "n_tokens": 35938,
+     "n_words": 25643,
+     "tokens_per_word": 1.4015,
+     "ratio_vs_en": 1.1437
+    },
+    {
+     "language": "ta",
+     "tokenizer_id": "sarvam-1",
+     "n_tokens": 36390,
+     "n_words": 16775,
+     "tokens_per_word": 2.1693,
+     "ratio_vs_en": 1.1581
+    },
+    {
+     "language": "bn",
+     "tokenizer_id": "sarvam-1",
+     "n_tokens": 40283,
+     "n_words": 19506,
+     "tokens_per_word": 2.0652,
+     "ratio_vs_en": 1.282
+    }
+   ],
+   "byte_fallback_share": {
+    "en": 0.0027,
+    "hi": 0.9443,
+    "ta": 0.9549,
+    "bn": 0.9222
+   }
+  }
+ }
+}
