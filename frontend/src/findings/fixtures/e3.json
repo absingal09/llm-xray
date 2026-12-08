@@ -1,0 +1,13 @@
+{
+ "id": "e3",
+ "title": "When does steering break the text?",
+ "hypothesis": "Fixture hypothesis.",
+ "method": "Fixture method.",
+ "finding": "FIXTURE finding with **bold** only.",
+ "run_at": "2026-12-08T10:00:00Z",
+ "commit": "fixture",
+ "runtime_s": 1.0,
+ "data": {
+  "points": []
+ }
+}

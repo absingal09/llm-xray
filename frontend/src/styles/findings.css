@@ -1,0 +1,15 @@
+.f-toc { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.f-toc .chip { cursor: pointer; font: inherit; font-size: 12px; }
+.exp { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 26px; padding: 24px; margin-bottom: 16px; scroll-margin-top: 16px; }
+.exp > * { min-width: 0; }
+.exp h2 { font-size: 19px; }
+.exp dl { margin: 14px 0 0; font-size: 13px; }
+.exp dt { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin-top: 14px; }
+.exp dd { margin: 4px 0 0; color: var(--ink-2); }
+.exp .chart { min-width: 0; }
+.exp .finding { margin: 16px 0 0; color: var(--ink-1); font-size: 14px; line-height: 1.6; }
+.exp .finding b { font-weight: 650; }
+.exp .foot { margin-top: 14px; font-size: 12px; color: var(--ink-3); font-family: var(--mono); }
+.exp .not-run { border: 1px dashed var(--border-strong); border-radius: var(--radius); padding: 36px 20px; text-align: center; color: var(--ink-3); }
+.exp .not-run b { display: block; color: var(--ink-2); font-size: 15px; margin-bottom: 6px; }
+.exp .not-run code { font: 12px var(--mono); color: var(--ink-2); }
