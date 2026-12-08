@@ -1,0 +1,701 @@
+{
+ "id": "e2",
+ "title": "Where do GPT-2 small's induction heads live?",
+ "hypothesis": "A handful of induction heads concentrated in the middle layers, preceded by previous-token heads in earlier layers.",
+ "method": "Feed GPT-2 small (TransformerLens) 32 sequences of BOS + 50 uniformly random token ids repeated twice (seed 0). Induction score of a head = mean attention weight from each query in the second repeat to the token right after that token's previous occurrence (pattern[i, i-49]). Previous-token score = mean pattern[i, i-1] over the same sequences. Heads with induction score >= 0.4 are flagged. Robustness: repeated with seeds 1 and 2 (50 tokens) and with 25-token repeats.",
+ "finding": "**12 of 144 heads score at least 0.4**, but they are two groups, not one. **5 strong induction heads (score 0.8 or more)** sit in layers 5-7: L5H5 (0.94), L6H9 (0.92), L5H1 (0.91), L7H10 (0.91), L7H2 (0.83). A weaker tail of 7 heads sits mostly in the late layers (9-11, plus L5H0): L10H1 (0.52), L9H6 (0.52), L9H9 (0.49), L10H7 (0.47), L5H0 (0.46), L11H10 (0.44), L10H0 (0.42). Layers 0-4 never exceed 0.01. So the hypothesis is roughly right (a handful of sharp heads in the middle layers) but incomplete: induction-like behaviour also appears, more weakly, near the output. The earlier-layer half also holds: **L4H11 is a near-perfect previous-token head (0.99)** one layer before the first induction heads, with weaker previous-token heads (>= 0.4) at L3H7 (0.54), L6H8 (0.51), L2H2 (0.49), L5H6 (0.42), L3H2 (0.41); note L6H8 sits after the first induction heads, so the circuit is not strictly layered. Robustness: with seeds 1 and 2 and with 25-token repeats the set of heads above 0.4 was identical (score correlation with the main run 0.995 or higher).",
+ "run_at": "2026-12-08T12:03:26Z",
+ "commit": "1d9e509",
+ "runtime_s": 1.6,
+ "data": {
+  "seq_len": 50,
+  "n_batches": 32,
+  "threshold": 0.4,
+  "scores": [
+   [
+    0.0095,
+    0.0001,
+    0.0096,
+    0.0,
+    0.0001,
+    0.0,
+    0.0093,
+    0.0004,
+    0.0086,
+    0.0088,
+    0.0068,
+    0.0139
+   ],
+   [
+    0.0002,
+    0.0002,
+    0.0022,
+    0.0009,
+    0.0027,
+    0.0093,
+    0.0121,
+    0.0129,
+    0.0091,
+    0.0125,
+    0.0067,
+    0.0004
+   ],
+   [
+    0.0001,
+    0.0139,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0006,
+    0.0047,
+    0.0,
+    0.0,
+    0.0006,
+    0.0001
+   ],
+   [
+    0.0018,
+    0.0,
+    0.0,
+    0.0,
+    0.0121,
+    0.0015,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0013,
+    0.0,
+    0.0027,
+    0.0,
+    0.0,
+    0.0001,
+    0.01,
+    0.0,
+    0.0035,
+    0.0
+   ],
+   [
+    0.4615,
+    0.9133,
+    0.0,
+    0.0,
+    0.0,
+    0.9353,
+    0.0,
+    0.0,
+    0.0068,
+    0.0186,
+    0.0133,
+    0.0023
+   ],
+   [
+    0.0,
+    0.0,
+    0.0069,
+    0.0005,
+    0.0169,
+    0.0001,
+    0.0193,
+    0.0003,
+    0.0,
+    0.9189,
+    0.031,
+    0.0
+   ],
+   [
+    0.0,
+    0.2279,
+    0.8328,
+    0.0005,
+    0.0,
+    0.0022,
+    0.0358,
+    0.1077,
+    0.0,
+    0.0001,
+    0.9089,
+    0.0451
+   ],
+   [
+    0.0043,
+    0.3591,
+    0.0052,
+    0.0293,
+    0.0,
+    0.0001,
+    0.1454,
+    0.0,
+    0.0122,
+    0.015,
+    0.0497,
+    0.006
+   ],
+   [
+    0.2771,
+    0.1414,
+    0.1096,
+    0.0,
+    0.0926,
+    0.0117,
+    0.5213,
+    0.0116,
+    0.0462,
+    0.4905,
+    0.0,
+    0.0338
+   ],
+   [
+    0.4172,
+    0.5238,
+    0.0304,
+    0.1453,
+    0.0526,
+    0.0,
+    0.3348,
+    0.4705,
+    0.0309,
+    0.0,
+    0.1849,
+    0.299
+   ],
+   [
+    0.0148,
+    0.0484,
+    0.0265,
+    0.0029,
+    0.0284,
+    0.0873,
+    0.0434,
+    0.0591,
+    0.0094,
+    0.3452,
+    0.4439,
+    0.0143
+   ]
+  ],
+  "induction_heads": [
+   {
+    "layer": 5,
+    "head": 5,
+    "score": 0.9353
+   },
+   {
+    "layer": 6,
+    "head": 9,
+    "score": 0.9189
+   },
+   {
+    "layer": 5,
+    "head": 1,
+    "score": 0.9133
+   },
+   {
+    "layer": 7,
+    "head": 10,
+    "score": 0.9089
+   },
+   {
+    "layer": 7,
+    "head": 2,
+    "score": 0.8328
+   },
+   {
+    "layer": 10,
+    "head": 1,
+    "score": 0.5238
+   },
+   {
+    "layer": 9,
+    "head": 6,
+    "score": 0.5213
+   },
+   {
+    "layer": 9,
+    "head": 9,
+    "score": 0.4905
+   },
+   {
+    "layer": 10,
+    "head": 7,
+    "score": 0.4705
+   },
+   {
+    "layer": 5,
+    "head": 0,
+    "score": 0.4615
+   },
+   {
+    "layer": 11,
+    "head": 10,
+    "score": 0.4439
+   },
+   {
+    "layer": 10,
+    "head": 0,
+    "score": 0.4172
+   }
+  ],
+  "per_layer_max": [
+   0.0139,
+   0.0129,
+   0.0139,
+   0.0121,
+   0.01,
+   0.9353,
+   0.9189,
+   0.9089,
+   0.3591,
+   0.5213,
+   0.5238,
+   0.4439
+  ],
+  "prev_token_scores": [
+   [
+    0.0483,
+    0.0004,
+    0.0381,
+    0.0097,
+    0.0339,
+    0.0006,
+    0.0497,
+    0.1967,
+    0.0471,
+    0.0483,
+    0.0329,
+    0.0418
+   ],
+   [
+    0.1996,
+    0.1792,
+    0.0923,
+    0.0442,
+    0.0794,
+    0.0377,
+    0.0273,
+    0.0433,
+    0.037,
+    0.0291,
+    0.0699,
+    0.0075
+   ],
+   [
+    0.1621,
+    0.0319,
+    0.486,
+    0.3095,
+    0.1025,
+    0.3492,
+    0.1032,
+    0.0708,
+    0.2571,
+    0.3717,
+    0.1334,
+    0.0749
+   ],
+   [
+    0.0106,
+    0.1663,
+    0.4096,
+    0.3112,
+    0.0281,
+    0.0442,
+    0.3345,
+    0.5381,
+    0.3625,
+    0.1143,
+    0.1138,
+    0.2293
+   ],
+   [
+    0.1143,
+    0.1281,
+    0.0312,
+    0.2468,
+    0.0275,
+    0.1072,
+    0.1877,
+    0.1868,
+    0.0307,
+    0.1113,
+    0.0153,
+    0.9875
+   ],
+   [
+    0.0316,
+    0.0105,
+    0.1699,
+    0.1277,
+    0.171,
+    0.0139,
+    0.4229,
+    0.0294,
+    0.0527,
+    0.0258,
+    0.0411,
+    0.0322
+   ],
+   [
+    0.2387,
+    0.0416,
+    0.0234,
+    0.0694,
+    0.0435,
+    0.0973,
+    0.0357,
+    0.1094,
+    0.5079,
+    0.0117,
+    0.0415,
+    0.1254
+   ],
+   [
+    0.2922,
+    0.0184,
+    0.0122,
+    0.0556,
+    0.0377,
+    0.0235,
+    0.0343,
+    0.0329,
+    0.051,
+    0.0312,
+    0.0127,
+    0.0286
+   ],
+   [
+    0.0284,
+    0.0224,
+    0.028,
+    0.0183,
+    0.0282,
+    0.1126,
+    0.0418,
+    0.2487,
+    0.0316,
+    0.0261,
+    0.0343,
+    0.0367
+   ],
+   [
+    0.0328,
+    0.0207,
+    0.0267,
+    0.1503,
+    0.0179,
+    0.0271,
+    0.0195,
+    0.0332,
+    0.0265,
+    0.0167,
+    0.0409,
+    0.0259
+   ],
+   [
+    0.0278,
+    0.026,
+    0.0246,
+    0.027,
+    0.038,
+    0.0421,
+    0.0243,
+    0.0166,
+    0.0206,
+    0.0497,
+    0.0229,
+    0.0417
+   ],
+   [
+    0.047,
+    0.0254,
+    0.0212,
+    0.0529,
+    0.0222,
+    0.0242,
+    0.0212,
+    0.0245,
+    0.0843,
+    0.0257,
+    0.0225,
+    0.0346
+   ]
+  ],
+  "prev_token_per_layer_max": [
+   0.1967,
+   0.1996,
+   0.486,
+   0.5381,
+   0.9875,
+   0.4229,
+   0.5079,
+   0.2922,
+   0.2487,
+   0.1503,
+   0.0497,
+   0.0843
+  ],
+  "prev_token_heads": [
+   {
+    "layer": 4,
+    "head": 11,
+    "score": 0.9875
+   },
+   {
+    "layer": 3,
+    "head": 7,
+    "score": 0.5381
+   },
+   {
+    "layer": 6,
+    "head": 8,
+    "score": 0.5079
+   },
+   {
+    "layer": 2,
+    "head": 2,
+    "score": 0.486
+   },
+   {
+    "layer": 5,
+    "head": 6,
+    "score": 0.4229
+   },
+   {
+    "layer": 3,
+    "head": 2,
+    "score": 0.4096
+   }
+  ],
+  "robustness": [
+   {
+    "seq_len": 50,
+    "seed": 1,
+    "n_batches": 32,
+    "heads": [
+     {
+      "layer": 5,
+      "head": 5,
+      "score": 0.9344
+     },
+     {
+      "layer": 6,
+      "head": 9,
+      "score": 0.9167
+     },
+     {
+      "layer": 5,
+      "head": 1,
+      "score": 0.9117
+     },
+     {
+      "layer": 7,
+      "head": 10,
+      "score": 0.9093
+     },
+     {
+      "layer": 7,
+      "head": 2,
+      "score": 0.8292
+     },
+     {
+      "layer": 10,
+      "head": 1,
+      "score": 0.5203
+     },
+     {
+      "layer": 9,
+      "head": 6,
+      "score": 0.5194
+     },
+     {
+      "layer": 9,
+      "head": 9,
+      "score": 0.4939
+     },
+     {
+      "layer": 10,
+      "head": 7,
+      "score": 0.4743
+     },
+     {
+      "layer": 5,
+      "head": 0,
+      "score": 0.4509
+     },
+     {
+      "layer": 11,
+      "head": 10,
+      "score": 0.4301
+     },
+     {
+      "layer": 10,
+      "head": 0,
+      "score": 0.4154
+     }
+    ],
+    "n_heads_above_threshold": 12,
+    "shared_with_main": 12,
+    "only_here": [],
+    "missing_vs_main": [],
+    "jaccard": 1.0,
+    "top10_overlap_with_main_top10": 10,
+    "score_correlation_with_main": 0.9999
+   },
+   {
+    "seq_len": 50,
+    "seed": 2,
+    "n_batches": 32,
+    "heads": [
+     {
+      "layer": 5,
+      "head": 5,
+      "score": 0.9287
+     },
+     {
+      "layer": 6,
+      "head": 9,
+      "score": 0.9181
+     },
+     {
+      "layer": 5,
+      "head": 1,
+      "score": 0.9125
+     },
+     {
+      "layer": 7,
+      "head": 10,
+      "score": 0.9083
+     },
+     {
+      "layer": 7,
+      "head": 2,
+      "score": 0.8297
+     },
+     {
+      "layer": 10,
+      "head": 1,
+      "score": 0.5235
+     },
+     {
+      "layer": 9,
+      "head": 6,
+      "score": 0.5214
+     },
+     {
+      "layer": 9,
+      "head": 9,
+      "score": 0.495
+     },
+     {
+      "layer": 10,
+      "head": 7,
+      "score": 0.4687
+     },
+     {
+      "layer": 5,
+      "head": 0,
+      "score": 0.4678
+     },
+     {
+      "layer": 11,
+      "head": 10,
+      "score": 0.4381
+     },
+     {
+      "layer": 10,
+      "head": 0,
+      "score": 0.4191
+     }
+    ],
+    "n_heads_above_threshold": 12,
+    "shared_with_main": 12,
+    "only_here": [],
+    "missing_vs_main": [],
+    "jaccard": 1.0,
+    "top10_overlap_with_main_top10": 10,
+    "score_correlation_with_main": 1.0
+   },
+   {
+    "seq_len": 25,
+    "seed": 0,
+    "n_batches": 32,
+    "heads": [
+     {
+      "layer": 5,
+      "head": 5,
+      "score": 0.9258
+     },
+     {
+      "layer": 6,
+      "head": 9,
+      "score": 0.8877
+     },
+     {
+      "layer": 5,
+      "head": 1,
+      "score": 0.8822
+     },
+     {
+      "layer": 7,
+      "head": 10,
+      "score": 0.8796
+     },
+     {
+      "layer": 7,
+      "head": 2,
+      "score": 0.7839
+     },
+     {
+      "layer": 10,
+      "head": 7,
+      "score": 0.5919
+     },
+     {
+      "layer": 9,
+      "head": 6,
+      "score": 0.5513
+     },
+     {
+      "layer": 10,
+      "head": 1,
+      "score": 0.5468
+     },
+     {
+      "layer": 5,
+      "head": 0,
+      "score": 0.5004
+     },
+     {
+      "layer": 9,
+      "head": 9,
+      "score": 0.4994
+     },
+     {
+      "layer": 11,
+      "head": 10,
+      "score": 0.4982
+     },
+     {
+      "layer": 10,
+      "head": 0,
+      "score": 0.4417
+     }
+    ],
+    "n_heads_above_threshold": 12,
+    "shared_with_main": 12,
+    "only_here": [],
+    "missing_vs_main": [],
+    "jaccard": 1.0,
+    "top10_overlap_with_main_top10": 10,
+    "score_correlation_with_main": 0.9954
+   }
+  ]
+ }
+}
